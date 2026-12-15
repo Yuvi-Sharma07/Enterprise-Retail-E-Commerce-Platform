@@ -148,7 +148,7 @@ export const Navbar: React.FC<Props> = ({ theme, onToggleTheme }) => {
             </div>
           ) : (
             <div className="ml-1 flex items-center gap-1">
-              <Link to="/login" className="btn btn-ghost btn-sm">
+              <Link to="/login" className="btn btn-ghost btn-sm" aria-label="Sign in">
                 <User className="h-4 w-4 sm:hidden" />
                 <span className="hidden sm:inline">Sign in</span>
               </Link>
