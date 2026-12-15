@@ -49,7 +49,8 @@ public class ProductService {
     public Page<ProductDTO> searchProducts(ProductSearchCriteria criteria, Pageable pageable) {
         Specification<Product> spec = ProductSpecification.filterByCriteria(criteria);
         Page<Product> products = productRepository.findAll(spec, pageable);
-        return products.map(this::convertToDTO);
+        Map<Long, Integer> stock = stockLevels(products.getContent());
+        return products.map(p -> convertToDTO(p, stock.getOrDefault(p.getId(), 0)));
     }
 
     @Cacheable(value = "products", key = "#id")
@@ -159,10 +160,11 @@ public class ProductService {
                     List<Long> ids = productIds.stream().map(Long::parseLong).collect(Collectors.toList());
                     List<Product> products = productRepository.findAllById(ids);
                     Map<Long, Product> productMap = products.stream().collect(Collectors.toMap(Product::getId, p -> p));
+                    Map<Long, Integer> stock = stockLevels(products);
                     return ids.stream()
                             .map(productMap::get)
                             .filter(Objects::nonNull)
-                            .map(this::convertToDTO)
+                            .map(p -> convertToDTO(p, stock.getOrDefault(p.getId(), 0)))
                             .collect(Collectors.toList());
                 }
             }
@@ -171,7 +173,10 @@ public class ProductService {
         }
         // Fallback: return top active products
         Page<Product> defaultProducts = productRepository.findByActiveTrue(PageRequest.of(0, limit, Sort.by("id").descending()));
-        return defaultProducts.stream().map(this::convertToDTO).collect(Collectors.toList());
+        Map<Long, Integer> stock = stockLevels(defaultProducts.getContent());
+        return defaultProducts.stream()
+                .map(p -> convertToDTO(p, stock.getOrDefault(p.getId(), 0)))
+                .collect(Collectors.toList());
     }
 
     // --- CATEGORIES ---
@@ -207,13 +212,22 @@ public class ProductService {
 
     // --- MAPPING UTILITY ---
 
-    private ProductDTO convertToDTO(Product product) {
-        Integer stockVal = 0;
-        Optional<Inventory> inv = inventoryRepository.findByProductId(product.getId());
-        if (inv.isPresent()) {
-            stockVal = inv.get().getAvailableStock();
-        }
+    /** Available stock for many products, fetched in a single query. */
+    private Map<Long, Integer> stockLevels(Collection<Product> products) {
+        if (products.isEmpty()) return Map.of();
+        List<Long> ids = products.stream().map(Product::getId).collect(Collectors.toList());
+        return inventoryRepository.findByProductIdIn(ids).stream()
+                .collect(Collectors.toMap(i -> i.getProduct().getId(), Inventory::getAvailableStock, (a, b) -> a));
+    }
 
+    private ProductDTO convertToDTO(Product product) {
+        Integer stockVal = inventoryRepository.findByProductId(product.getId())
+                .map(Inventory::getAvailableStock)
+                .orElse(0);
+        return convertToDTO(product, stockVal);
+    }
+
+    private ProductDTO convertToDTO(Product product, Integer stockVal) {
         return ProductDTO.builder()
                 .id(product.getId())
                 .name(product.getName())

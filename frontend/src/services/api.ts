@@ -2,12 +2,20 @@ import axios from 'axios';
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
+/** True in the static demo build (GitHub Pages), where requests are answered in the browser. */
+export const IS_DEMO = import.meta.env.VITE_DEMO === 'true';
+
 const API = axios.create({
   baseURL: `${API_BASE_URL}/api`,
   headers: {
     'Content-Type': 'application/json',
   },
 });
+
+if (IS_DEMO) {
+  // Loaded lazily, so the regular app never downloads the demo data.
+  API.defaults.adapter = async (config) => (await import('../demo/mockApi')).demoAdapter(config);
+}
 
 // Request interceptor to inject JWT Access Token
 API.interceptors.request.use(
@@ -58,7 +66,7 @@ API.interceptors.response.use(
           localStorage.removeItem('refreshToken');
           localStorage.removeItem('user');
 
-          window.location.href = '/login';
+          window.location.href = `${import.meta.env.BASE_URL}login`;
         }
       }
     }
