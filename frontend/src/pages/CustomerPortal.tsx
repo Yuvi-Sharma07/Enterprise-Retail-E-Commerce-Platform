@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -115,7 +115,7 @@ export const Catalog: React.FC = () => {
     }
   };
 
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async () => {
     try {
       let url = `/products?page=${page}&size=8&sortBy=${sortBy}&direction=DESC`;
       if (query) url += `&query=${encodeURIComponent(query)}`;
@@ -129,7 +129,7 @@ export const Catalog: React.FC = () => {
     } catch (err) {
       console.error(err);
     }
-  };
+  }, [query, selectedCat, minPrice, maxPrice, sortBy, page]);
 
   const fetchFrequentlyViewed = async () => {
     try {
@@ -140,7 +140,7 @@ export const Catalog: React.FC = () => {
     }
   };
 
-  const fetchWishlist = async () => {
+  const fetchWishlist = useCallback(async () => {
     if (!user || !user.customerId) return;
     try {
       const res = await API.get(`/wishlist/${user.customerId}`);
@@ -149,7 +149,7 @@ export const Catalog: React.FC = () => {
     } catch (err) {
       console.error(err);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     fetchFilters();
@@ -158,13 +158,13 @@ export const Catalog: React.FC = () => {
 
   useEffect(() => {
     fetchProducts();
-  }, [query, selectedCat, minPrice, maxPrice, sortBy, page]);
+  }, [fetchProducts]);
 
   useEffect(() => {
     if (user) {
       fetchWishlist();
     }
-  }, [user]);
+  }, [user, fetchWishlist]);
 
   const toggleWishlist = async (productId: number) => {
     if (!user || !user.customerId) {
@@ -820,7 +820,7 @@ export const ProductDetails: React.FC = () => {
     }
   }, []);
 
-  const fetchProduct = async () => {
+  const fetchProduct = useCallback(async () => {
     if (!id) return;
     try {
       const res = await API.get(`/products/${id}`);
@@ -841,11 +841,11 @@ export const ProductDetails: React.FC = () => {
     } catch (err) {
       console.error(err);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     fetchProduct();
-  }, [id]);
+  }, [fetchProduct]);
 
   const submitReview = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1322,7 +1322,7 @@ export const CustomerProfile: React.FC = () => {
   const { formatPrice } = useCurrency();
   const [orders, setOrders] = useState<any[]>([]);
 
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
     if (!user || !user.customerId) return;
     try {
       const res = await API.get(`/orders/customer/${user.customerId}`);
@@ -1330,11 +1330,11 @@ export const CustomerProfile: React.FC = () => {
     } catch (err) {
       console.error(err);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     fetchOrders();
-  }, [user]);
+  }, [fetchOrders]);
 
   const requestCancel = async (orderId: number) => {
     if (!window.confirm('Are you sure you want to cancel this order?')) return;

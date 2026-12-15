@@ -16,12 +16,14 @@ public class CartController {
     private CartService cartService;
 
     @GetMapping("/{customerId}")
+    @PreAuthorize("@ownership.isCustomer(#customerId)")
     public ResponseEntity<CartDTO> getCart(@PathVariable Long customerId) {
         CartDTO cart = cartService.getCart(customerId);
         return ResponseEntity.ok(cart);
     }
 
     @PostMapping("/{customerId}/add")
+    @PreAuthorize("@ownership.isCustomer(#customerId)")
     public ResponseEntity<CartDTO> addItem(
             @PathVariable Long customerId,
             @RequestParam Long productId,
@@ -31,6 +33,7 @@ public class CartController {
     }
 
     @PutMapping("/{customerId}/update")
+    @PreAuthorize("@ownership.isCustomer(#customerId)")
     public ResponseEntity<CartDTO> updateItem(
             @PathVariable Long customerId,
             @RequestParam Long productId,
@@ -40,6 +43,7 @@ public class CartController {
     }
 
     @PostMapping("/{customerId}/toggle-save")
+    @PreAuthorize("@ownership.isCustomer(#customerId)")
     public ResponseEntity<CartDTO> toggleSaveForLater(
             @PathVariable Long customerId,
             @RequestParam Long productId) {
@@ -48,6 +52,7 @@ public class CartController {
     }
 
     @DeleteMapping("/{customerId}/remove")
+    @PreAuthorize("@ownership.isCustomer(#customerId)")
     public ResponseEntity<CartDTO> removeItem(
             @PathVariable Long customerId,
             @RequestParam Long productId) {
@@ -56,6 +61,7 @@ public class CartController {
     }
 
     @DeleteMapping("/{customerId}/clear")
+    @PreAuthorize("@ownership.isCustomer(#customerId)")
     public ResponseEntity<Void> clearCart(@PathVariable Long customerId) {
         cartService.clearCart(customerId);
         return ResponseEntity.ok().build();

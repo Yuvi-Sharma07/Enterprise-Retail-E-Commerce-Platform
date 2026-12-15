@@ -194,8 +194,7 @@ export const Register: React.FC = () => {
             >
               <option value="CUSTOMER">Customer (Retail Portal)</option>
               <option value="WAREHOUSE_MANAGER">Warehouse Manager (Stock & Logistics)</option>
-              <option value="SUPPLIER">Supplier (Procurement Procurement)</option>
-              <option value="ADMIN">Administrator (Full Dashboard Access)</option>
+              <option value="SUPPLIER">Supplier (Procurement & Fulfillment)</option>
             </select>
           </div>
 
