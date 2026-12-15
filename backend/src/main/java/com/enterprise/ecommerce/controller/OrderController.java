@@ -29,13 +29,13 @@ public class OrderController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('CUSTOMER') or hasRole('WAREHOUSE_MANAGER') or hasRole('ADMIN')")
+    @PreAuthorize("hasRole('WAREHOUSE_MANAGER') or @ownership.ownsOrder(#id)")
     public ResponseEntity<OrderDTO> getOrderById(@PathVariable Long id) {
         return ResponseEntity.ok(orderService.getOrderById(id));
     }
 
     @GetMapping("/customer/{customerId}")
-    @PreAuthorize("hasRole('CUSTOMER') or hasRole('ADMIN')")
+    @PreAuthorize("@ownership.isCustomer(#customerId)")
     public ResponseEntity<Page<OrderDTO>> getCustomerOrders(
             @PathVariable Long customerId,
             @RequestParam(defaultValue = "0") int page,
@@ -45,13 +45,13 @@ public class OrderController {
     }
 
     @PostMapping("/checkout")
-    @PreAuthorize("hasRole('CUSTOMER') or hasRole('ADMIN')")
+    @PreAuthorize("@ownership.isCustomer(#request.customerId)")
     public ResponseEntity<OrderDTO> checkout(@Valid @RequestBody CheckoutRequest request) {
         return ResponseEntity.ok(orderService.checkout(request));
     }
 
     @PostMapping("/{id}/pay")
-    @PreAuthorize("hasRole('CUSTOMER') or hasRole('ADMIN')")
+    @PreAuthorize("@ownership.ownsOrder(#id)")
     public ResponseEntity<OrderDTO> payOrder(
             @PathVariable Long id,
             @RequestParam(required = false) String stripeToken) {
@@ -67,13 +67,13 @@ public class OrderController {
     }
 
     @PostMapping("/{id}/cancel")
-    @PreAuthorize("hasRole('CUSTOMER') or hasRole('ADMIN')")
+    @PreAuthorize("@ownership.ownsOrder(#id)")
     public ResponseEntity<OrderDTO> cancelOrder(@PathVariable Long id) {
         return ResponseEntity.ok(orderService.cancelOrder(id));
     }
 
     @PostMapping("/{id}/return")
-    @PreAuthorize("hasRole('CUSTOMER') or hasRole('ADMIN')")
+    @PreAuthorize("@ownership.ownsOrder(#id)")
     public ResponseEntity<OrderDTO> requestReturn(@PathVariable Long id) {
         return ResponseEntity.ok(orderService.requestReturn(id));
     }

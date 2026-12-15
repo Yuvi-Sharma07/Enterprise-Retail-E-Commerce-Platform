@@ -17,11 +17,13 @@ public class WishlistController {
     private WishlistService wishlistService;
 
     @GetMapping("/{customerId}")
+    @PreAuthorize("@ownership.isCustomer(#customerId)")
     public ResponseEntity<List<Wishlist>> getWishlist(@PathVariable Long customerId) {
         return ResponseEntity.ok(wishlistService.getWishlist(customerId));
     }
 
     @PostMapping("/{customerId}/add")
+    @PreAuthorize("@ownership.isCustomer(#customerId)")
     public ResponseEntity<Wishlist> addToWishlist(
             @PathVariable Long customerId,
             @RequestParam Long productId) {
@@ -29,6 +31,7 @@ public class WishlistController {
     }
 
     @DeleteMapping("/{customerId}/remove")
+    @PreAuthorize("@ownership.isCustomer(#customerId)")
     public ResponseEntity<Void> removeFromWishlist(
             @PathVariable Long customerId,
             @RequestParam Long productId) {
