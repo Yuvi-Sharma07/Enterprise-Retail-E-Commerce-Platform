@@ -5,7 +5,7 @@
 A full-stack store with a customer shop, an admin back office, warehouse operations and a supplier portal.<br>
 Spring Boot API · React and Angular frontends · PostgreSQL · Redis · Docker
 
-**[Open the live demo](https://yuvi-sharma07.github.io/Enterprise-Retail-E-Commerce-Platform/)** · [Benchmarks](benchmarks/README.md) · [Run it locally](#quick-start)
+**[Open the live demo](https://yuvi-sharma07.github.io/Enterprise-Retail-E-Commerce-Platform/)** · [Mirror on Vercel](https://enterprise-ecommerce-system.vercel.app/) · [Benchmarks](benchmarks/README.md) · [Run it locally](#quick-start)
 
 [![CI](https://github.com/Yuvi-Sharma07/Enterprise-Retail-E-Commerce-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Yuvi-Sharma07/Enterprise-Retail-E-Commerce-Platform/actions/workflows/ci.yml)
 [![Live demo](https://github.com/Yuvi-Sharma07/Enterprise-Retail-E-Commerce-Platform/actions/workflows/pages.yml/badge.svg)](https://yuvi-sharma07.github.io/Enterprise-Retail-E-Commerce-Platform/)
@@ -186,7 +186,7 @@ cd frontend-angular && npm install && npm start
 cd frontend && VITE_DEMO=true npm run build
 ```
 
-The [Pages workflow](.github/workflows/pages.yml) does this on every push to `master`, adds the product images and deploys the result.
+On every push to `master` the demo is deployed twice: the [Pages workflow](.github/workflows/pages.yml) publishes it to GitHub Pages, and Vercel builds it from [`frontend/vercel.json`](frontend/vercel.json). Both copy the product images from the backend into the build.
 
 <details>
 <summary><b>Environment variables (prod profile)</b></summary>
