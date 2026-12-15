@@ -3,6 +3,9 @@ spring:
     active: dev
   application:
     name: backend
+  jpa:
+    # Kept on deliberately (Spring's default); set explicitly to silence the startup warning.
+    open-in-view: true
 
 app:
   cors:
@@ -31,7 +34,6 @@ spring:
       path: /h2-console
 
   jpa:
-    database-platform: org.hibernate.dialect.H2Dialect
     hibernate:
       ddl-auto: update
     show-sql: true
@@ -94,7 +96,6 @@ spring:
     driver-class-name: org.postgresql.Driver
 
   jpa:
-    database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
       ddl-auto: update
     show-sql: false
