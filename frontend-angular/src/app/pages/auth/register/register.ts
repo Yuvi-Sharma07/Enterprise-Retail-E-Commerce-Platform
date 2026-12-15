@@ -45,7 +45,7 @@ export class RegisterComponent {
         payload.address = this.address;
       }
 
-      const res = await this.authService.register(payload.email, payload.password, [payload.role]);
+      const res = await this.authService.register(payload);
       this.success.set(res.message || 'Registration successful! Verification required.');
       
       setTimeout(() => {
