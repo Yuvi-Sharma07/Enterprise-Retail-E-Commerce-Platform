@@ -1,6 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterLink, Router } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -8,86 +7,90 @@ import { API_BASE_URL } from '../../../environments/environment';
 import { AuthService } from '../../services/auth.service';
 import { CartService } from '../../services/cart.service';
 import { CurrencyService } from '../../services/currency.service';
+import { IconComponent } from '../../shared/icon';
+import { EmptyStateComponent, PageHeaderComponent, ProductImageComponent, StatusBadgeComponent } from '../../shared/ui';
+import { errorMessage } from '../../shared/shop';
+
+interface Coupon {
+  code: string;
+  discountType: 'PERCENTAGE' | 'FLAT';
+  discountValue: number;
+}
+
+interface Order {
+  id: number;
+  totalAmount: number;
+  status: string;
+}
 
 @Component({
   selector: 'app-checkout',
-  standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule],
-  templateUrl: './checkout.html'
+  imports: [RouterLink, FormsModule, IconComponent, EmptyStateComponent, PageHeaderComponent, ProductImageComponent, StatusBadgeComponent],
+  templateUrl: './checkout.html',
 })
 export class CheckoutComponent {
   private http = inject(HttpClient);
-  public authService = inject(AuthService);
-  public cartService = inject(CartService);
-  public currencyService = inject(CurrencyService);
-  private router = inject(Router);
+  private auth = inject(AuthService);
+  cart = inject(CartService);
+  currency = inject(CurrencyService);
 
-  // Form inputs
+  readonly testCards = [
+    { token: 'pm_card_visa', label: 'Visa ending 4242', note: 'Payment succeeds' },
+    { token: 'pm_card_chargeDeclined', label: 'Visa ending 0002', note: 'Card is declined' },
+  ];
+
   couponCode = '';
-  appliedDiscount = signal<any>(null);
-  couponError = signal<string>('');
+  coupon = signal<Coupon | null>(null);
+  couponError = signal('');
+  stripeToken = this.testCards[0].token;
+  submitting = signal(false);
+  error = signal('');
+  order = signal<Order | null>(null);
 
-  stripeToken = 'pm_card_visa';
-  loading = signal<boolean>(false);
-  checkoutStep = signal<'details' | 'success'>('details');
-  createdOrder = signal<any>(null);
+  discount = computed(() => {
+    const c = this.coupon();
+    const total = this.cart.totalAmount();
+    if (!c) return 0;
+    return c.discountType === 'PERCENTAGE' ? (total * Number(c.discountValue)) / 100 : Math.min(total, Number(c.discountValue));
+  });
+  total = computed(() => Math.max(0, this.cart.totalAmount() - this.discount()));
+  couponLabel = computed(() => {
+    const c = this.coupon();
+    if (!c) return '';
+    return c.discountType === 'PERCENTAGE' ? `${c.discountValue}% off` : `${this.currency.formatPrice(Number(c.discountValue))} off`;
+  });
 
   async applyCoupon() {
+    const code = this.couponCode.trim();
+    if (!code) return;
     this.couponError.set('');
-    if (!this.couponCode.trim()) return;
-
     try {
-      const res = await firstValueFrom(
-        this.http.get<any>(`${API_BASE_URL}/api/coupons/validate?code=${this.couponCode}`)
-      );
-      this.appliedDiscount.set(res);
-    } catch (err: any) {
-      console.error(err);
-      this.couponError.set(err.error?.message || 'Invalid coupon');
+      this.coupon.set(await firstValueFrom(this.http.get<Coupon>(`${API_BASE_URL}/api/coupons/validate?code=${encodeURIComponent(code)}`)));
+    } catch (err) {
+      this.coupon.set(null);
+      this.couponError.set(errorMessage(err, 'That code is not valid.'));
     }
   }
 
-  getDiscountedTotal(): number {
-    const totalAmount = this.cartService.totalAmount();
-    const discount = this.appliedDiscount();
-    if (!discount) return totalAmount;
-
-    if (discount.discountType === 'PERCENTAGE') {
-      const disc = totalAmount * (discount.discountValue / 100);
-      return Math.max(0, totalAmount - disc);
-    }
-    return Math.max(0, totalAmount - discount.discountValue);
+  removeCoupon() {
+    this.coupon.set(null);
+    this.couponCode = '';
   }
 
-  async handleCheckout() {
-    const user = this.authService.currentUser();
-    if (!user || !user.customerId) return;
-
-    this.loading.set(true);
+  async placeOrder() {
+    const customerId = this.auth.currentUser()?.customerId;
+    if (!customerId) return;
+    this.submitting.set(true);
+    this.error.set('');
     try {
-      // 1. Create order
-      const checkoutRes = await firstValueFrom(
-        this.http.post<any>(`${API_BASE_URL}/api/orders/checkout`, {
-          customerId: user.customerId,
-          couponCode: this.appliedDiscount() ? this.appliedDiscount().code : undefined
-        })
-      );
-
-      const orderId = checkoutRes.id;
-
-      // 2. Pay order
-      const payRes = await firstValueFrom(
-        this.http.post<any>(`${API_BASE_URL}/api/orders/${orderId}/pay?stripeToken=${this.stripeToken}`, {})
-      );
-
-      this.createdOrder.set(payRes);
-      this.cartService.clearCart();
-      this.checkoutStep.set('success');
-    } catch (err: any) {
-      console.error(err);
-      alert(err.error?.message || 'Checkout failed.');
+      const checkout = await firstValueFrom(this.http.post<Order>(`${API_BASE_URL}/api/orders/checkout`, { customerId, couponCode: this.coupon()?.code }));
+      const paid = await firstValueFrom(this.http.post<Order>(`${API_BASE_URL}/api/orders/${checkout.id}/pay?stripeToken=${this.stripeToken}`, {}));
+      this.order.set(paid);
+      this.cart.clearCart();
+    } catch (err) {
+      this.error.set(errorMessage(err, 'Checkout failed. Please try again.'));
     } finally {
-      this.loading.set(false);
+      this.submitting.set(false);
     }
   }
 }

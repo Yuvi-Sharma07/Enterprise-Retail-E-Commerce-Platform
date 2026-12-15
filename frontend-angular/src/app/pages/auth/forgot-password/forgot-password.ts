@@ -1,13 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../services/auth.service';
+import { IconComponent } from '../../../shared/icon';
+import { errorMessage } from '../../../shared/shop';
 
 @Component({
   selector: 'app-forgot-password',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, IconComponent],
   templateUrl: './forgot-password.html'
 })
 export class ForgotPasswordComponent {
@@ -24,10 +25,9 @@ export class ForgotPasswordComponent {
     this.loading.set(true);
     try {
       const res = await this.authService.forgotPassword(this.email);
-      this.success.set(res.message || 'Password reset link sent to your email.');
-    } catch (err: any) {
-      console.error(err);
-      this.error.set(err.error?.message || 'Error occurred. Please verify email exists.');
+      this.success.set(res.message || 'If that email has an account, a reset link is on its way.');
+    } catch (err) {
+      this.error.set(errorMessage(err, 'Something went wrong. Please try again.'));
     } finally {
       this.loading.set(false);
     }

@@ -1,125 +1,131 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../../../environments/environment';
-import { AuthService } from '../../../services/auth.service';
+import { IconComponent } from '../../../shared/icon';
+import { EmptyStateComponent, PageHeaderComponent, ProductImageComponent, StatusBadgeComponent } from '../../../shared/ui';
+import { formatDate } from '../../../shared/shop';
+
+interface Supplier {
+  id: number;
+  name: string;
+  contactEmail?: string;
+  phone?: string;
+  address?: string;
+}
+
+interface PurchaseOrder {
+  id: number;
+  quantity: number;
+  status: string;
+  deliveryTrackingNumber?: string;
+  createdAt?: string;
+  product: { name: string; sku: string; imageUrl?: string };
+  warehouse: { name: string };
+  supplier: { id: number };
+}
+
+const EMPTY = { name: '', contactEmail: '', phone: '', address: '' };
+const OPEN = ['PENDING', 'APPROVED'];
 
 @Component({
   selector: 'app-supplier-dashboard',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './supplier.html'
+  imports: [FormsModule, IconComponent, EmptyStateComponent, PageHeaderComponent, ProductImageComponent, StatusBadgeComponent],
+  templateUrl: './supplier.html',
 })
-export class SupplierDashboardComponent implements OnInit {
+export class SupplierDashboardComponent {
   private http = inject(HttpClient);
-  public authService = inject(AuthService);
+  readonly formatDate = formatDate;
 
-  suppliers = signal<any[]>([]);
-  purchaseOrders = signal<any[]>([]);
-  trackingNumber = '';
-  selectedPoId = signal<number | null>(null);
+  suppliers = signal<Supplier[]>([]);
+  orders = signal<PurchaseOrder[]>([]);
+  selectedId = signal<number | null>(null);
+  form = signal<typeof EMPTY | null>(null);
+  editingId = signal<number | null>(null);
+  shippingId = signal<number | null>(null);
+  tracking = '';
+  message = signal<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Supplier Form State
-  selectedSupplierId = signal<number | null>(null);
-  name = '';
-  contactEmail = '';
-  phone = '';
-  address = '';
-  showForm = signal<boolean>(false);
+  selected = computed(() => this.suppliers().find((s) => s.id === this.selectedId()));
+  supplierOrders = computed(() => this.orders().filter((po) => po.supplier.id === this.selectedId()).sort((a, b) => b.id - a.id));
+  openOrders = computed(() => this.supplierOrders().filter((po) => OPEN.includes(po.status)));
 
-  // Filter POs belonging to selected supplier
-  supplierPOs = computed(() => {
-    const activeId = this.selectedSupplierId();
-    if (!activeId) return [];
-    return this.purchaseOrders().filter((po: any) => po.supplier.id === activeId);
-  });
-
-  ngOnInit() {
+  constructor() {
     this.loadData();
   }
 
+  isOpen(po: PurchaseOrder) {
+    return OPEN.includes(po.status);
+  }
+
+  openCount(s: Supplier) {
+    return this.orders().filter((po) => po.supplier.id === s.id && OPEN.includes(po.status)).length;
+  }
+
+  flash(type: 'success' | 'error', text: string) {
+    this.message.set({ type, text });
+    setTimeout(() => this.message.set(null), 4000);
+  }
+
   async loadData() {
-    try {
-      const supRes = await firstValueFrom(
-        this.http.get<any[]>(`${API_BASE_URL}/api/suppliers`)
-      );
-      this.suppliers.set(supRes);
+    const [sup, po] = await Promise.allSettled([
+      firstValueFrom(this.http.get<Supplier[]>(`${API_BASE_URL}/api/suppliers`)),
+      firstValueFrom(this.http.get<PurchaseOrder[]>(`${API_BASE_URL}/api/suppliers/pos`)),
+    ]);
+    if (sup.status === 'fulfilled') {
+      this.suppliers.set(sup.value);
+      if (sup.value.length && this.selectedId() == null) this.selectedId.set(sup.value[0].id);
+    }
+    if (po.status === 'fulfilled') this.orders.set(po.value);
+  }
 
-      if (supRes.length > 0 && !this.selectedSupplierId()) {
-        this.selectedSupplierId.set(supRes[0].id);
-        this.startEditSupplier(supRes[0]);
+  newSupplier() {
+    this.editingId.set(null);
+    this.form.set({ ...EMPTY });
+  }
+
+  editSelected() {
+    const s = this.selected();
+    if (!s) return;
+    this.editingId.set(s.id);
+    this.form.set({ name: s.name, contactEmail: s.contactEmail || '', phone: s.phone || '', address: s.address || '' });
+  }
+
+  async saveSupplier() {
+    const form = this.form();
+    if (!form) return;
+    const id = this.editingId();
+    try {
+      if (id) await firstValueFrom(this.http.put(`${API_BASE_URL}/api/suppliers/${id}`, form));
+      else {
+        const created = await firstValueFrom(this.http.post<Supplier>(`${API_BASE_URL}/api/suppliers`, form));
+        this.selectedId.set(created.id);
       }
-
-      const poRes = await firstValueFrom(
-        this.http.get<any[]>(`${API_BASE_URL}/api/suppliers/pos`)
-      );
-      this.purchaseOrders.set(poRes);
-    } catch (err) {
-      console.error(err);
-    }
-  }
-
-  async handleSupplierSubmit() {
-    const payload = {
-      name: this.name,
-      contactEmail: this.contactEmail,
-      phone: this.phone,
-      address: this.address
-    };
-
-    try {
-      const activeId = this.selectedSupplierId();
-      if (activeId) {
-        await firstValueFrom(
-          this.http.put<any>(`${API_BASE_URL}/api/suppliers/${activeId}`, payload)
-        );
-        alert('Supplier credentials updated!');
-      } else {
-        await firstValueFrom(
-          this.http.post<any>(`${API_BASE_URL}/api/suppliers`, payload)
-        );
-        alert('Supplier profile registered!');
-      }
-      this.showForm.set(false);
+      this.flash('success', id ? 'Company details updated.' : 'Supplier added.');
+      this.form.set(null);
       this.loadData();
-    } catch (err) {
-      console.error(err);
+    } catch {
+      this.flash('error', 'Could not save the supplier.');
     }
   }
 
-  startEditSupplier(s: any) {
-    this.selectedSupplierId.set(s.id);
-    this.name = s.name;
-    this.contactEmail = s.contactEmail;
-    this.phone = s.phone;
-    this.address = s.address;
+  startShipping(po: PurchaseOrder) {
+    this.shippingId.set(po.id);
+    this.tracking = '';
   }
 
-  async handleShipPO(poId: number) {
-    if (!this.trackingNumber.trim()) {
-      alert('Please enter a delivery tracking number');
-      return;
-    }
+  async ship(poId: number) {
+    const tracking = this.tracking.trim();
+    if (!tracking) return;
     try {
-      await firstValueFrom(
-        this.http.put<any>(
-          `${API_BASE_URL}/api/suppliers/pos/${poId}/ship?trackingNumber=${encodeURIComponent(this.trackingNumber)}`,
-          {}
-        )
-      );
-      alert('Purchase Order shipped! Tracking log added.');
-      this.trackingNumber = '';
-      this.selectedPoId.set(null);
+      await firstValueFrom(this.http.put(`${API_BASE_URL}/api/suppliers/pos/${poId}/ship?trackingNumber=${encodeURIComponent(tracking)}`, {}));
+      this.flash('success', `PO #${poId} marked as shipped.`);
+      this.shippingId.set(null);
+      this.tracking = '';
       this.loadData();
-    } catch (err) {
-      console.error(err);
+    } catch {
+      this.flash('error', 'Could not ship this order.');
     }
-  }
-
-  openShipModal(poId: number) {
-    this.selectedPoId.set(poId);
-    this.trackingNumber = '';
   }
 }

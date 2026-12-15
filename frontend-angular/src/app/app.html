@@ -1,6 +1,16 @@
-<div [class]="'min-h-screen transition-colors duration-200 ' + (darkMode() ? 'dark bg-slate-955 text-slate-100' : 'bg-slate-50 text-slate-900')">
-  <app-navbar [darkMode]="darkMode()" (darkModeChange)="darkMode.set($event)"></app-navbar>
-  <main class="container mx-auto py-6">
-    <router-outlet></router-outlet>
+<div class="flex min-h-screen flex-col bg-bg text-fg">
+  <app-navbar />
+  <main class="flex-1">
+    <router-outlet />
   </main>
+  <footer class="mt-24 border-t border-line">
+    <div class="container-page flex flex-col gap-2 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
+      <p>© {{ year }} rb cart</p>
+      <nav class="flex gap-5">
+        <a routerLink="/" class="hover:text-fg">Shop</a>
+        <a routerLink="/orders" class="hover:text-fg">Orders</a>
+        <a routerLink="/cart" class="hover:text-fg">Cart</a>
+      </nav>
+    </div>
+  </footer>
 </div>

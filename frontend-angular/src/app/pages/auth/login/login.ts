@@ -1,18 +1,26 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../services/auth.service';
+import { IconComponent } from '../../../shared/icon';
+import { errorMessage } from '../../../shared/shop';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, IconComponent],
   templateUrl: './login.html'
 })
 export class LoginComponent {
   private authService = inject(AuthService);
   private router = inject(Router);
+
+  readonly demoAccounts = [
+    { label: 'Customer', email: 'customer@ecomm.com', password: 'customer123' },
+    { label: 'Admin', email: 'admin@ecomm.com', password: 'admin123' },
+    { label: 'Warehouse', email: 'manager@ecomm.com', password: 'manager123' },
+    { label: 'Supplier', email: 'supplier@ecomm.com', password: 'supplier123' },
+  ];
 
   email = '';
   password = '';
@@ -33,11 +41,16 @@ export class LoginComponent {
       } else {
         this.router.navigate(['/']);
       }
-    } catch (err: any) {
-      console.error(err);
-      this.error.set(err.error?.message || 'Authentication failed. Please verify credentials.');
+    } catch (err) {
+      this.error.set(errorMessage(err, 'Incorrect email or password.'));
     } finally {
       this.loading.set(false);
     }
+  }
+
+  useDemo(account: { email: string; password: string }) {
+    this.email = account.email;
+    this.password = account.password;
+    this.error.set('');
   }
 }

@@ -1,13 +1,14 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../services/auth.service';
+import { IconComponent } from '../../../shared/icon';
+import { errorMessage } from '../../../shared/shop';
 
 @Component({
   selector: 'app-reset-password',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule, IconComponent],
   templateUrl: './reset-password.html'
 })
 export class ResetPasswordComponent implements OnInit {
@@ -33,20 +34,19 @@ export class ResetPasswordComponent implements OnInit {
     this.loading.set(true);
 
     if (!this.token) {
-      this.error.set('Reset token is missing.');
+      this.error.set('This reset link is missing its token.');
       this.loading.set(false);
       return;
     }
 
     try {
       const res = await this.authService.resetPassword(this.token, this.password);
-      this.success.set(res.message || 'Password reset successfully! Redirecting to login.');
+      this.success.set(res.message || 'Your password has been changed. Redirecting to sign in…');
       setTimeout(() => {
         this.router.navigate(['/login']);
       }, 3000);
-    } catch (err: any) {
-      console.error(err);
-      this.error.set(err.error?.message || 'Failed to reset password. Token may be invalid.');
+    } catch (err) {
+      this.error.set(errorMessage(err, 'Could not reset your password. The link may have expired.'));
     } finally {
       this.loading.set(false);
     }
