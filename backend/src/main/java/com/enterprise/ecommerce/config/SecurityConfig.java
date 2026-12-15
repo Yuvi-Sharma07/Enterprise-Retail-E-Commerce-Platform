@@ -5,6 +5,7 @@ import com.enterprise.ecommerce.security.AuthTokenFilter;
 import com.enterprise.ecommerce.security.UserDetailsServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -73,6 +74,8 @@ public class SecurityConfig {
                     .requestMatchers("/api/products/**").permitAll()
                     .requestMatchers("/api/categories/**").permitAll()
                     .requestMatchers("/api/brands/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/reviews/product/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/util/barcode", "/api/util/qrcode").permitAll()
                     .anyRequest().authenticated()
             );
 

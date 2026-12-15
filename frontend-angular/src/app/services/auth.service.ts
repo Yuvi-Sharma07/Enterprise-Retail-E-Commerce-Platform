@@ -61,9 +61,17 @@ export class AuthService {
     }
   }
 
-  async register(email: string, password: string, roles: string[]): Promise<any> {
+  async register(payload: {
+    email: string;
+    password: string;
+    role: string;
+    firstName?: string;
+    lastName?: string;
+    phone?: string;
+    address?: string;
+  }): Promise<any> {
     return firstValueFrom(
-      this.http.post<any>(`${API_BASE_URL}/api/auth/register`, { email, password, roles })
+      this.http.post<any>(`${API_BASE_URL}/api/auth/register`, payload)
     );
   }
 
@@ -75,13 +83,13 @@ export class AuthService {
 
   async forgotPassword(email: string): Promise<any> {
     return firstValueFrom(
-      this.http.post<any>(`${API_BASE_URL}/api/auth/forgot-password?email=${email}`, {})
+      this.http.post<any>(`${API_BASE_URL}/api/auth/forgot-password`, { email })
     );
   }
 
   async resetPassword(token: string, password: string): Promise<any> {
     return firstValueFrom(
-      this.http.post<any>(`${API_BASE_URL}/api/auth/reset-password`, { token, password })
+      this.http.post<any>(`${API_BASE_URL}/api/auth/reset-password`, { token, newPassword: password })
     );
   }
 
