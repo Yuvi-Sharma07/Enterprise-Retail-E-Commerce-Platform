@@ -91,10 +91,10 @@ The project mimics the architecture used in enterprise e-commerce systems while 
 
 ## Smart Discovery
 
-- Natural-language search assistant (keyword-based intent matching, e.g. "find earbuds under 100" → Buds)
-- One-click suggested searches
-- Frequently Viewed Products (based on product view counts)
-- Shopping assistant chat widget (scripted responses)
+- Natural-language search (e.g. "running shoes under 150" searches for sneakers with a $150 price cap)
+- Category, price and sort filters kept in the URL, so filtered pages can be shared
+- Popular products (based on product view counts) and related products on each product page
+- Light and dark themes, following the system setting by default
 
 ---
 
@@ -430,6 +430,19 @@ The backend seeds these accounts on first start:
 | Customer | customer@ecomm.com | customer123 |
 
 New customers, suppliers and warehouse managers can sign up from the Register page. Admin accounts cannot be self-registered.
+
+The login page has one-click buttons that fill in each demo account.
+
+### Seed data
+
+On first start the backend also seeds 31 products across 7 categories, two warehouses, two suppliers with sample purchase orders, and the coupons `SUMMER20` (20% off) and `WELCOME10` ($10 off). Product photos are bundled with the backend under `backend/src/main/resources/static/images/products/` and served at `/images/products/...`, so they load without any external image host.
+
+The seeder only runs when the database has no products. To reseed after pulling catalog changes, remove the database volume:
+
+```bash
+docker-compose down -v
+docker-compose up --build
+```
 
 ---
 

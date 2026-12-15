@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ImgUrlPipe } from '../../pipes/img-url.pipe';
 import { RouterLink, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
@@ -11,7 +12,7 @@ import { ProductService } from '../../services/product.service';
 @Component({
   selector: 'app-catalog',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule],
+  imports: [CommonModule, RouterLink, FormsModule, ImgUrlPipe],
   templateUrl: './catalog.html'
 })
 export class CatalogComponent implements OnInit {

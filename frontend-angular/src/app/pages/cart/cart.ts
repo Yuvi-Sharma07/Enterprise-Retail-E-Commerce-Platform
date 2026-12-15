@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ImgUrlPipe } from '../../pipes/img-url.pipe';
 import { RouterLink, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { CartService } from '../../services/cart.service';
@@ -8,7 +9,7 @@ import { CurrencyService } from '../../services/currency.service';
 @Component({
   selector: 'app-cart',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ImgUrlPipe],
   templateUrl: './cart.html'
 })
 export class CartComponent {
