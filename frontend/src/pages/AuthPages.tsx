@@ -1,8 +1,33 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import { Shield, Mail, Key, UserPlus, CheckCircle, RefreshCw } from 'lucide-react';
+
+function errorMessage(err: unknown, fallback: string): string {
+  const e = err as { response?: { data?: { message?: string; error?: string } } };
+  return e.response?.data?.message || e.response?.data?.error || fallback;
+}
+
+const AuthShell: React.FC<{ title: string; subtitle?: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }> = ({ title, subtitle, children, footer, wide }) => (
+  <div className="container-page flex justify-center py-12 sm:py-20">
+    <div className={`w-full ${wide ? 'max-w-lg' : 'max-w-sm'}`}>
+      <div className="mb-8 text-center">
+        <h1 className="text-2xl font-semibold tracking-tight text-fg">{title}</h1>
+        {subtitle && <p className="mt-2 text-sm text-muted">{subtitle}</p>}
+      </div>
+      <div className="card p-6 sm:p-8">{children}</div>
+      {footer && <p className="mt-6 text-center text-sm text-muted">{footer}</p>}
+    </div>
+  </div>
+);
+
+const DEMO_ACCOUNTS = [
+  { label: 'Customer', email: 'customer@ecomm.com', password: 'customer123' },
+  { label: 'Admin', email: 'admin@ecomm.com', password: 'admin123' },
+  { label: 'Warehouse', email: 'manager@ecomm.com', password: 'manager123' },
+  { label: 'Supplier', email: 'supplier@ecomm.com', password: 'supplier123' },
+];
 
 export const Login: React.FC = () => {
   const { login } = useAuth();
@@ -22,93 +47,77 @@ export const Login: React.FC = () => {
       else if (user.roles.includes('ROLE_WAREHOUSE_MANAGER')) navigate('/warehouse');
       else if (user.roles.includes('ROLE_SUPPLIER')) navigate('/supplier');
       else navigate('/');
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Authentication failed. Please verify credentials.');
+    } catch (err) {
+      setError(errorMessage(err, 'Incorrect email or password.'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4">
-      <div className="glass max-w-md w-full p-8 rounded-2xl shadow-2xl space-y-6">
-        <div className="text-center space-y-2">
-          <div className="inline-flex p-3 bg-purple-500/10 rounded-full text-purple-400">
-            <Shield className="w-8 h-8" />
-          </div>
-          <h2 className="text-3xl font-extrabold tracking-tight">Access Portal</h2>
-          <p className="text-sm text-slate-400">Sign in to manage your orders or inventory</p>
+    <AuthShell
+      title="Welcome back"
+      subtitle="Sign in to your account"
+      footer={<>New here? <Link to="/register" className="font-medium text-fg hover:underline">Create an account</Link></>}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="label" htmlFor="email">Email</label>
+          <input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="input" placeholder="you@example.com" />
         </div>
-
-        {error && (
-          <div className="bg-rose-500/15 border border-rose-500/30 text-rose-400 text-sm p-3 rounded-lg text-center">
-            {error}
+        <div>
+          <div className="flex items-center justify-between">
+            <label className="label" htmlFor="password">Password</label>
+            <Link to="/forgot-password" className="mb-1.5 text-xs text-muted hover:text-fg">Forgot password?</Link>
           </div>
-        )}
+          <input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="input" />
+        </div>
+        {error && <div className="alert alert-error">{error}</div>}
+        <button type="submit" disabled={loading} className="btn btn-primary h-10 w-full">
+          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+          Sign in
+        </button>
+      </form>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-semibold text-slate-300 mb-1">Email Address</label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-3 w-5 h-5 text-slate-500" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-10 pr-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
-                placeholder="you@enterprise.com"
-              />
-            </div>
-          </div>
-
-          <div>
-            <div className="flex justify-between items-center mb-1">
-              <label className="text-sm font-semibold text-slate-300">Password</label>
-              <Link to="/forgot-password" className="text-xs text-purple-400 hover:text-purple-300">Forgot?</Link>
-            </div>
-            <div className="relative">
-              <Key className="absolute left-3 top-3 w-5 h-5 text-slate-500" />
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-10 pr-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
-                placeholder="••••••••"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-lg shadow-lg hover:shadow-purple-500/20 transition flex justify-center items-center gap-2"
-          >
-            {loading ? <RefreshCw className="w-5 h-5 animate-spin" /> : 'Authenticate Session'}
-          </button>
-        </form>
-
-        <p className="text-center text-sm text-slate-400">
-          Need a customer account? <Link to="/register" className="text-purple-400 hover:text-purple-300 font-semibold">Sign Up</Link>
-        </p>
+      <div className="mt-6 border-t border-line pt-5">
+        <p className="mb-3 text-xs text-muted">Demo accounts (fills the form):</p>
+        <div className="grid grid-cols-2 gap-2">
+          {DEMO_ACCOUNTS.map((a) => (
+            <button
+              key={a.email}
+              type="button"
+              onClick={() => {
+                setEmail(a.email);
+                setPassword(a.password);
+                setError('');
+              }}
+              className="btn btn-secondary btn-sm"
+            >
+              {a.label}
+            </button>
+          ))}
+        </div>
       </div>
-    </div>
+    </AuthShell>
   );
 };
 
+const ROLES = [
+  { value: 'CUSTOMER', label: 'Shopper', description: 'Browse and buy products' },
+  { value: 'SUPPLIER', label: 'Supplier', description: 'Fulfil purchase orders' },
+  { value: 'WAREHOUSE_MANAGER', label: 'Warehouse', description: 'Manage stock' },
+];
+
 export const Register: React.FC = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [role, setRole] = useState('CUSTOMER'); // Default CUSTOMER
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
+  const [role, setRole] = useState('CUSTOMER');
+  const [form, setForm] = useState({ email: '', password: '', firstName: '', lastName: '', phone: '', address: '' });
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const isCustomer = role === 'CUSTOMER';
+
+  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,197 +126,132 @@ export const Register: React.FC = () => {
     setLoading(true);
     try {
       const payload = {
-        email,
-        password,
+        email: form.email,
+        password: form.password,
         role,
-        firstName: role === 'CUSTOMER' ? firstName : undefined,
-        lastName: role === 'CUSTOMER' ? lastName : undefined,
-        phone: role === 'CUSTOMER' ? phone : undefined,
-        address: role === 'CUSTOMER' ? address : undefined,
+        firstName: isCustomer ? form.firstName : undefined,
+        lastName: isCustomer ? form.lastName : undefined,
+        phone: isCustomer ? form.phone : undefined,
+        address: isCustomer ? form.address : undefined,
       };
       const res = await API.post('/auth/register', payload);
-      setSuccess(res.data.message || 'Registration successful! Verification required.');
+      setSuccess(res.data.message || 'Account created. Check your email to verify it, then sign in.');
       setTimeout(() => navigate('/login'), 6000);
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Registration failed. Please check inputs.');
+    } catch (err) {
+      setError(errorMessage(err, 'Registration failed. Please check your details.'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-8">
-      <div className="glass max-w-xl w-full p-8 rounded-2xl shadow-2xl space-y-6">
-        <div className="text-center space-y-2">
-          <div className="inline-flex p-3 bg-purple-500/10 rounded-full text-purple-400">
-            <UserPlus className="w-8 h-8" />
-          </div>
-          <h2 className="text-3xl font-extrabold tracking-tight">Create Credentials</h2>
-          <p className="text-sm text-slate-400">Join our enterprise supply chain platform</p>
+    <AuthShell
+      wide
+      title="Create your account"
+      subtitle="It only takes a minute"
+      footer={<>Already have an account? <Link to="/login" className="font-medium text-fg hover:underline">Sign in</Link></>}
+    >
+      {success ? (
+        <div className="text-center">
+          <CheckCircle2 className="mx-auto h-10 w-10 text-success" />
+          <p className="mt-4 text-sm text-fg">{success}</p>
+          <Link to="/login" className="btn btn-primary mt-6">Go to sign in</Link>
         </div>
-
-        {error && (
-          <div className="bg-rose-500/15 border border-rose-500/30 text-rose-400 text-sm p-3 rounded-lg text-center">
-            {error}
-          </div>
-        )}
-
-        {success && (
-          <div className="bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-sm p-3 rounded-lg text-center flex items-center justify-center gap-2">
-            <CheckCircle className="w-5 h-5 text-emerald-400" />
-            {success}
-          </div>
-        )}
-
+      ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-semibold text-slate-300 mb-1">Email Address</label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-purple-500"
-                placeholder="name@domain.com"
-              />
+          <fieldset>
+            <legend className="label">Account type</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {ROLES.map((r) => (
+                <label key={r.value} className={`cursor-pointer rounded-lg border p-3 transition ${role === r.value ? 'border-fg bg-subtle' : 'border-line hover:border-line-strong'}`}>
+                  <input type="radio" name="role" value={r.value} checked={role === r.value} onChange={() => setRole(r.value)} className="sr-only" />
+                  <span className="block text-sm font-medium text-fg">{r.label}</span>
+                  <span className="mt-0.5 block text-xs text-muted">{r.description}</span>
+                </label>
+              ))}
             </div>
-            <div>
-              <label className="block text-sm font-semibold text-slate-300 mb-1">Password</label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-purple-500"
-                placeholder="Min 6 characters"
-              />
-            </div>
-          </div>
+          </fieldset>
 
-          <div>
-            <label className="block text-sm font-semibold text-slate-300 mb-1">Assign User Role</label>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-purple-500"
-            >
-              <option value="CUSTOMER">Customer (Retail Portal)</option>
-              <option value="WAREHOUSE_MANAGER">Warehouse Manager (Stock & Logistics)</option>
-              <option value="SUPPLIER">Supplier (Procurement & Fulfillment)</option>
-            </select>
-          </div>
-
-          {role === 'CUSTOMER' && (
-            <div className="space-y-4 border-t border-slate-800 pt-4">
-              <h3 className="text-sm font-bold text-purple-400 uppercase tracking-wider">Customer Profile Details</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-300 mb-1">First Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none"
-                    placeholder="John"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-300 mb-1">Last Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none"
-                    placeholder="Doe"
-                  />
-                </div>
+          {isCustomer && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label" htmlFor="firstName">First name</label>
+                <input id="firstName" required value={form.firstName} onChange={set('firstName')} className="input" autoComplete="given-name" />
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-300 mb-1">Phone Number</label>
-                  <input
-                    type="text"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none"
-                    placeholder="+1 555-0199"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-300 mb-1">Shipping Address</label>
-                  <input
-                    type="text"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none"
-                    placeholder="123 Retail Lane, NY"
-                  />
-                </div>
+              <div>
+                <label className="label" htmlFor="lastName">Last name</label>
+                <input id="lastName" required value={form.lastName} onChange={set('lastName')} className="input" autoComplete="family-name" />
               </div>
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-lg shadow-lg hover:shadow-purple-500/20 transition flex justify-center items-center gap-2"
-          >
-            {loading ? <RefreshCw className="w-5 h-5 animate-spin" /> : 'Register Credentials'}
+          <div>
+            <label className="label" htmlFor="reg-email">Email</label>
+            <input id="reg-email" type="email" required value={form.email} onChange={set('email')} className="input" autoComplete="email" placeholder="you@example.com" />
+          </div>
+          <div>
+            <label className="label" htmlFor="reg-password">Password</label>
+            <input id="reg-password" type="password" required minLength={6} value={form.password} onChange={set('password')} className="input" autoComplete="new-password" />
+            <p className="hint">At least 6 characters.</p>
+          </div>
+
+          {isCustomer && (
+            <>
+              <div>
+                <label className="label" htmlFor="phone">Phone <span className="font-normal text-muted">(optional)</span></label>
+                <input id="phone" type="tel" value={form.phone} onChange={set('phone')} className="input" autoComplete="tel" />
+              </div>
+              <div>
+                <label className="label" htmlFor="address">Delivery address <span className="font-normal text-muted">(optional)</span></label>
+                <input id="address" value={form.address} onChange={set('address')} className="input" autoComplete="street-address" />
+              </div>
+            </>
+          )}
+
+          {error && <div className="alert alert-error">{error}</div>}
+          <button type="submit" disabled={loading} className="btn btn-primary h-10 w-full">
+            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            Create account
           </button>
         </form>
-
-        <p className="text-center text-sm text-slate-400">
-          Already registered? <Link to="/login" className="text-purple-400 hover:text-purple-300 font-semibold">Log In</Link>
-        </p>
-      </div>
-    </div>
+      )}
+    </AuthShell>
   );
 };
 
 export const VerifyEmail: React.FC = () => {
   const [searchParams] = useSearchParams();
   const [status, setStatus] = useState<'verifying' | 'success' | 'error'>('verifying');
-  const [message, setMessage] = useState('Verifying your email token address...');
+  const [message, setMessage] = useState('Verifying your email…');
 
   useEffect(() => {
-    const verifyToken = async () => {
-      const token = searchParams.get('token');
-      if (!token) {
-        setStatus('error');
-        setMessage('Missing token validation query parameter.');
-        return;
-      }
-      try {
-        const res = await API.get(`/auth/verify?token=${token}`);
+    const token = searchParams.get('token');
+    if (!token) {
+      setStatus('error');
+      setMessage('This verification link is missing its token.');
+      return;
+    }
+    API.get(`/auth/verify?token=${encodeURIComponent(token)}`)
+      .then((res) => {
         setStatus('success');
-        setMessage(res.data.message || 'Email successfully verified! Redirecting to login.');
-      } catch (err: any) {
+        setMessage(res.data.message || 'Your email is verified. You can sign in now.');
+      })
+      .catch((err) => {
         setStatus('error');
-        setMessage(err.response?.data?.message || 'Verification token is invalid or expired.');
-      }
-    };
-    verifyToken();
+        setMessage(errorMessage(err, 'This verification link is invalid or has expired.'));
+      });
   }, [searchParams]);
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4">
-      <div className="glass max-w-md w-full p-8 rounded-2xl shadow-2xl text-center space-y-4">
-        <h2 className="text-2xl font-bold">Email Verification</h2>
-        <p className={`p-4 rounded-lg font-medium ${
-          status === 'verifying' ? 'bg-slate-800 text-slate-300' :
-          status === 'success' ? 'bg-emerald-500/15 text-emerald-400' :
-          'bg-rose-500/15 text-rose-400'
-        }`}>
-          {message}
-        </p>
-        {status !== 'verifying' && (
-          <Link to="/login" className="inline-block mt-4 text-purple-400 hover:underline">Go to Login page &rarr;</Link>
-        )}
+    <AuthShell title="Email verification">
+      <div className="text-center">
+        {status === 'verifying' && <Loader2 className="mx-auto h-10 w-10 animate-spin text-muted" />}
+        {status === 'success' && <CheckCircle2 className="mx-auto h-10 w-10 text-success" />}
+        {status === 'error' && <XCircle className="mx-auto h-10 w-10 text-danger" />}
+        <p className="mt-4 text-sm text-fg">{message}</p>
+        {status !== 'verifying' && <Link to="/login" className="btn btn-primary mt-6">Go to sign in</Link>}
       </div>
-    </div>
+    </AuthShell>
   );
 };
 
@@ -324,43 +268,33 @@ export const ForgotPassword: React.FC = () => {
     setLoading(true);
     try {
       const res = await API.post('/auth/forgot-password', { email });
-      setSuccess(res.data.message || 'Password reset link sent to your email.');
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Error occurred. Please verify email exists.');
+      setSuccess(res.data.message || 'If that email has an account, a reset link is on its way.');
+    } catch (err) {
+      setError(errorMessage(err, 'Something went wrong. Please try again.'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4">
-      <div className="glass max-w-md w-full p-8 rounded-2xl shadow-2xl space-y-6">
-        <div className="text-center">
-          <h2 className="text-3xl font-extrabold">Forgot Password</h2>
-          <p className="text-sm text-slate-400 mt-2">Request password reset token</p>
+    <AuthShell
+      title="Reset your password"
+      subtitle="We’ll email you a link to choose a new one"
+      footer={<Link to="/login" className="font-medium text-fg hover:underline">Back to sign in</Link>}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="label" htmlFor="forgot-email">Email</label>
+          <input id="forgot-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="input" placeholder="you@example.com" />
         </div>
-
-        {error && <div className="bg-rose-500/15 text-rose-400 p-3 rounded-lg text-sm text-center">{error}</div>}
-        {success && <div className="bg-emerald-500/15 text-emerald-400 p-3 rounded-lg text-sm text-center">{success}</div>}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-semibold text-slate-300 mb-1">Email Address</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none"
-              placeholder="you@domain.com"
-            />
-          </div>
-          <button type="submit" disabled={loading} className="w-full py-2.5 bg-purple-600 hover:bg-purple-500 font-bold rounded-lg transition">
-            {loading ? 'Sending link...' : 'Send Reset Link'}
-          </button>
-        </form>
-      </div>
-    </div>
+        {success && <div className="alert alert-success">{success}</div>}
+        {error && <div className="alert alert-error">{error}</div>}
+        <button type="submit" disabled={loading} className="btn btn-primary h-10 w-full">
+          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+          Send reset link
+        </button>
+      </form>
+    </AuthShell>
   );
 };
 
@@ -376,55 +310,37 @@ export const ResetPassword: React.FC = () => {
     e.preventDefault();
     setError('');
     setSuccess('');
-    setLoading(true);
     const token = searchParams.get('token');
     if (!token) {
-      setError('Reset token is missing.');
-      setLoading(false);
+      setError('This reset link is missing its token.');
       return;
     }
+    setLoading(true);
     try {
-      const res = await API.post('/auth/reset-password', {
-        token,
-        newPassword: password,
-      });
-      setSuccess(res.data.message || 'Password reset successfully! Redirecting to login.');
+      const res = await API.post('/auth/reset-password', { token, newPassword: password });
+      setSuccess(res.data.message || 'Your password has been changed. Redirecting to sign in…');
       setTimeout(() => navigate('/login'), 3000);
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to reset password. Token may be invalid.');
+    } catch (err) {
+      setError(errorMessage(err, 'Could not reset your password. The link may have expired.'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4">
-      <div className="glass max-w-md w-full p-8 rounded-2xl shadow-2xl space-y-6">
-        <div className="text-center">
-          <h2 className="text-3xl font-extrabold">New Password</h2>
-          <p className="text-sm text-slate-400 mt-2">Enter your new credential settings</p>
+    <AuthShell title="Choose a new password">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="label" htmlFor="new-password">New password</label>
+          <input id="new-password" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} className="input" autoComplete="new-password" />
         </div>
-
-        {error && <div className="bg-rose-500/15 text-rose-400 p-3 rounded-lg text-sm text-center">{error}</div>}
-        {success && <div className="bg-emerald-500/15 text-emerald-400 p-3 rounded-lg text-sm text-center">{success}</div>}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-semibold text-slate-300 mb-1">New Password</label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-white focus:outline-none"
-              placeholder="Min 6 characters"
-            />
-          </div>
-          <button type="submit" disabled={loading} className="w-full py-2.5 bg-purple-600 hover:bg-purple-500 font-bold rounded-lg transition">
-            {loading ? 'Saving password...' : 'Update Password'}
-          </button>
-        </form>
-      </div>
-    </div>
+        {success && <div className="alert alert-success">{success}</div>}
+        {error && <div className="alert alert-error">{error}</div>}
+        <button type="submit" disabled={loading} className="btn btn-primary h-10 w-full">
+          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+          Update password
+        </button>
+      </form>
+    </AuthShell>
   );
 };
