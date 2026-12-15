@@ -3,7 +3,7 @@
 > A production-ready, scalable Full-Stack E-Commerce Platform built using **Spring Boot, React, Angular, PostgreSQL, Redis and Docker**. Designed with modern software engineering principles, clean architecture, secure authentication, and enterprise-grade backend practices.
 
 ![Java](https://img.shields.io/badge/Java-21-orange)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3-6DB33F)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F)
 ![React](https://img.shields.io/badge/React-19-61DAFB)
 ![Angular](https://img.shields.io/badge/Angular-22-DD0031)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-336791)
@@ -16,7 +16,7 @@
 
 Enterprise E-Commerce Platform is a complete full-stack shopping application built to demonstrate real-world software engineering practices used in modern technology companies.
 
-Unlike beginner CRUD applications, this project focuses on scalability, clean architecture, backend optimization, secure authentication, database normalization, caching, containerization, AI-powered recommendations, and production deployment.
+Unlike beginner CRUD applications, this project focuses on scalability, clean architecture, backend optimization, secure authentication, database normalization, caching, containerization, smart product discovery, and production deployment.
 
 The project mimics the architecture used in enterprise e-commerce systems while maintaining a clean and modular codebase suitable for SDE interviews and portfolio projects.
 
@@ -89,13 +89,12 @@ The project mimics the architecture used in enterprise e-commerce systems while 
 
 ---
 
-## AI Features
+## Smart Discovery
 
-- AI Product Recommendation Engine
-- Similar Product Suggestions
-- Personalized Recommendations
-- Trending Products
-- Smart Search Suggestions
+- Natural-language search assistant (keyword-based intent matching, e.g. "find earbuds under 100" → Buds)
+- One-click suggested searches
+- Frequently Viewed Products (based on product view counts)
+- Shopping assistant chat widget (scripted responses)
 
 ---
 
@@ -163,7 +162,7 @@ The project mimics the architecture used in enterprise e-commerce systems while 
 ## Backend
 
 - Java 21
-- Spring Boot 3.3
+- Spring Boot 3.5
 - Spring Data JPA / Hibernate
 - Spring Security
 - JWT (jjwt)
@@ -317,22 +316,15 @@ GET /orders/{id}
 
 ---
 
-# AI Recommendation Module
+# Product Discovery
 
-The recommendation engine analyzes:
+Current discovery features are rule-based:
 
-- Product Categories
-- User Purchase History
-- Product Similarity
-- Popular Products
-- User Behavior
+- Search prompts are matched against product keywords to build a catalog query
+- The Frequently Viewed list ranks products by how often they are opened
+- Category, brand, price and sort filters narrow the catalog
 
-Future improvements include:
-
-- Collaborative Filtering
-- Hybrid Recommendation System
-- Personalized Ranking
-- Deep Learning Recommendation Models
+A machine-learning recommendation engine is listed under Future Enhancements.
 
 ---
 
@@ -438,7 +430,8 @@ docker-compose up --build
 - CI/CD Pipeline
 - Microservices Architecture
 - GraphQL API
-- AI Chatbot
+- AI Chatbot (LLM-backed shopping assistant)
+- AI Product Recommendation Engine (collaborative filtering / hybrid ranking)
 - Fraud Detection
 - Deep Learning Recommendation Engine
 - Real-Time Notifications
@@ -489,7 +482,6 @@ This project demonstrates practical experience with:
 - ORM with Spring Data JPA / Hibernate
 - Backend Architecture
 - Caching using Redis
-- AI Integration
 - Docker Containerization
 - Git Workflow
 - Scalable Software Engineering
