@@ -33,7 +33,6 @@ jobs:
         env:
           VITE_DEMO: 'true'
           VITE_BASE: /${{ github.event.repository.name }}/
-          VITE_API_URL: /${{ github.event.repository.name }}
       - name: Add product images and the SPA fallback
         run: |
           cp -r ../backend/src/main/resources/static/images dist/images
