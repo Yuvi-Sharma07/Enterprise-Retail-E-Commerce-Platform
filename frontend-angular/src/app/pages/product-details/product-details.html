@@ -7,7 +7,7 @@
       <!-- Product Image -->
       <div>
         <img
-          [src]="product().imageUrl || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500'"
+          [src]="product().imageUrl | imgUrl"
           [alt]="product().name"
           class="w-full h-96 object-cover rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm"
         />
