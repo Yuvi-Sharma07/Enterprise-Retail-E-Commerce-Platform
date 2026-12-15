@@ -1,340 +1,371 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Check, MessageSquare, Pencil, Plus, ScrollText, X } from 'lucide-react';
 import API from '../services/api';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { DollarSign, ShoppingCart, Users, AlertTriangle, CheckCircle, RefreshCw, BarChart2, ShieldAlert } from 'lucide-react';
+import { useCurrency } from '../context/CurrencyContext';
+import { EmptyState, LoadingBlock, PageHeader, ProductImage, Stars, Stat } from '../components/ui';
+import { formatDate } from '../lib/shop';
+
+interface Kpis {
+  revenue: number;
+  totalOrders: number;
+  activeUsers: number;
+  lowStockCount: number;
+  pendingOrders: number;
+  inventoryValue: number;
+  bestSellers: { name: string; qty: number }[];
+  monthlySales: { month: string; sales: number }[];
+}
+
+interface AdminProduct {
+  id: number;
+  name: string;
+  description?: string;
+  price: number;
+  sku: string;
+  imageUrl?: string;
+  categoryId: number;
+  categoryName?: string;
+  brandId: number;
+  brandName?: string;
+  active: boolean;
+  stockLevel?: number;
+}
+
+interface PendingReview {
+  id: number;
+  rating: number;
+  reviewText?: string;
+  createdAt?: string;
+  product?: { name: string };
+  customer?: { firstName?: string; lastName?: string };
+}
+
+interface AuditLog {
+  id: number;
+  userEmail?: string;
+  action: string;
+  details?: string;
+  ipAddress?: string;
+  createdAt?: string;
+}
+
+interface Option {
+  id: number;
+  name: string;
+}
+
+type Tab = 'overview' | 'products' | 'reviews' | 'activity';
+
+const EMPTY_FORM = { name: '', description: '', price: '', sku: '', imageUrl: '', categoryId: '', brandId: '', active: true };
 
 export const AdminDashboard: React.FC = () => {
-  const [kpis, setKpis] = useState<any>(null);
-  const [forecast, setForecast] = useState<any[]>([]);
-  const [pendingReviews, setPendingReviews] = useState<any[]>([]);
-  const [auditLogs, setAuditLogs] = useState<any[]>([]);
-  
-  // Product CRUD state
-  const [products, setProducts] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
-  const [brands, setBrands] = useState<any[]>([]);
-  
-  const [showProductForm, setShowProductForm] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<any>(null);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [price, setPrice] = useState('');
-  const [sku, setSku] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
-  const [selectedCat, setSelectedCat] = useState('');
-  const [selectedBrand, setSelectedBrand] = useState('');
-  const [active, setActive] = useState(true);
+  const { formatPrice } = useCurrency();
+  const [tab, setTab] = useState<Tab>('overview');
+  const [loading, setLoading] = useState(true);
+  const [kpis, setKpis] = useState<Kpis | null>(null);
+  const [forecast, setForecast] = useState<{ month: string; forecastedSales: number }[]>([]);
+  const [reviews, setReviews] = useState<PendingReview[]>([]);
+  const [logs, setLogs] = useState<AuditLog[]>([]);
+  const [products, setProducts] = useState<AdminProduct[]>([]);
+  const [categories, setCategories] = useState<Option[]>([]);
+  const [brands, setBrands] = useState<Option[]>([]);
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'analytics' | 'products' | 'reviews' | 'logs'>('analytics');
-  const [loading, setLoading] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [form, setForm] = useState(EMPTY_FORM);
 
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const kpiRes = await API.get('/dashboard/kpis');
-      setKpis(kpiRes.data);
-      
-      const forecastRes = await API.get('/dashboard/forecast');
-      setForecast(forecastRes.data);
-
-      const reviewRes = await API.get('/reviews/pending');
-      setPendingReviews(reviewRes.data);
-
-      const logRes = await API.get('/audit-logs');
-      setAuditLogs(logRes.data);
-
-      const prodRes = await API.get('/products?size=50');
-      setProducts(prodRes.data.content || []);
-
-      const catRes = await API.get('/products/categories');
-      setCategories(catRes.data);
-
-      const brandRes = await API.get('/products/brands');
-      setBrands(brandRes.data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const loadData = useCallback(async () => {
+    const results = await Promise.allSettled([
+      API.get('/dashboard/kpis'),
+      API.get('/dashboard/forecast'),
+      API.get('/reviews/pending'),
+      API.get('/audit-logs'),
+      API.get('/products?size=100&sortBy=name&direction=ASC'),
+      API.get('/products/categories'),
+      API.get('/products/brands'),
+    ]);
+    const data = results.map((r) => (r.status === 'fulfilled' ? r.value.data : null));
+    if (data[0]) setKpis(data[0]);
+    setForecast(data[1] || []);
+    setReviews(data[2] || []);
+    setLogs(data[3] || []);
+    setProducts(data[4]?.content || []);
+    setCategories(data[5] || []);
+    setBrands(data[6] || []);
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
-  const handleApproveReview = async (id: number) => {
+  const flash = (type: 'success' | 'error', text: string) => {
+    setMessage({ type, text });
+    window.setTimeout(() => setMessage(null), 4000);
+  };
+
+  const approveReview = async (id: number) => {
     try {
       await API.put(`/reviews/${id}/approve`);
-      setPendingReviews(pendingReviews.filter(r => r.id !== id));
-      alert('Review approved!');
-    } catch (err) {
-      console.error(err);
+      setReviews((prev) => prev.filter((r) => r.id !== id));
+      flash('success', 'Review approved and published.');
+    } catch {
+      flash('error', 'Could not approve that review.');
     }
   };
 
-  const handleProductSubmit = async (e: React.FormEvent) => {
+  const openNew = () => {
+    setEditingId(null);
+    setForm({ ...EMPTY_FORM, categoryId: categories[0] ? String(categories[0].id) : '', brandId: brands[0] ? String(brands[0].id) : '' });
+    setFormOpen(true);
+  };
+
+  const openEdit = (p: AdminProduct) => {
+    setEditingId(p.id);
+    setForm({
+      name: p.name,
+      description: p.description || '',
+      price: String(p.price),
+      sku: p.sku,
+      imageUrl: p.imageUrl || '',
+      categoryId: String(p.categoryId),
+      brandId: String(p.brandId),
+      active: p.active,
+    });
+    setFormOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const saveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     const payload = {
-      name,
-      description,
-      price: Number(price),
-      sku,
-      imageUrl,
-      categoryId: Number(selectedCat),
-      brandId: Number(selectedBrand),
-      active,
+      name: form.name,
+      description: form.description,
+      price: Number(form.price),
+      sku: form.sku,
+      imageUrl: form.imageUrl,
+      categoryId: Number(form.categoryId),
+      brandId: Number(form.brandId),
+      active: form.active,
     };
-
     try {
-      if (editingProduct) {
-        await API.put(`/products/${editingProduct.id}`, payload);
-        alert('Product updated!');
-      } else {
-        await API.post('/products', payload);
-        alert('Product created!');
-      }
-      resetForm();
-      loadData();
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Error occurred.');
-    }
-  };
-
-  const handleEditProduct = (p: any) => {
-    setEditingProduct(p);
-    setName(p.name);
-    setDescription(p.description);
-    setPrice(p.price.toString());
-    setSku(p.sku);
-    setImageUrl(p.imageUrl || '');
-    setSelectedCat(p.categoryId.toString());
-    setSelectedBrand(p.brandId.toString());
-    setActive(p.active);
-    setShowProductForm(true);
-  };
-
-  const handleDeleteProduct = async (id: number) => {
-    if (!window.confirm('Mark this product as inactive?')) return;
-    try {
-      await API.delete(`/products/${id}`);
-      alert('Product inactivated!');
+      if (editingId) await API.put(`/products/${editingId}`, payload);
+      else await API.post('/products', payload);
+      flash('success', editingId ? 'Product updated.' : 'Product created.');
+      setFormOpen(false);
       loadData();
     } catch (err) {
-      console.error(err);
+      const e2 = err as { response?: { data?: { message?: string } } };
+      flash('error', e2.response?.data?.message || 'Could not save the product.');
     }
   };
 
-  const resetForm = () => {
-    setEditingProduct(null);
-    setName('');
-    setDescription('');
-    setPrice('');
-    setSku('');
-    setImageUrl('');
-    setSelectedCat('');
-    setSelectedBrand('');
-    setActive(true);
-    setShowProductForm(false);
+  const deactivate = async (p: AdminProduct) => {
+    if (!window.confirm(`Hide “${p.name}” from the store?`)) return;
+    try {
+      await API.delete(`/products/${p.id}`);
+      flash('success', `${p.name} is no longer listed.`);
+      loadData();
+    } catch {
+      flash('error', 'Could not deactivate the product.');
+    }
   };
 
-  // Convert monthly data for Recharts
-  const chartData = kpis?.monthlySales?.map((m: any) => ({
-    name: m.month,
-    sales: m.sales,
-  })).reverse() || [];
+  const chartData = [
+    ...(kpis?.monthlySales || []).slice().reverse().map((m) => ({ month: m.month, sales: Number(m.sales) })),
+    ...forecast.map((f) => ({ month: f.month.replace('Month +', 'Next +'), forecast: Number(f.forecastedSales) })),
+  ];
+
+  const field = (key: keyof typeof EMPTY_FORM) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    setForm((f) => ({ ...f, [key]: e.target.value }));
 
   return (
-    <div className="space-y-8 px-6 py-8">
-      {/* Dashboard Title */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h2 className="text-3xl font-extrabold text-white">Administrative Control Panel</h2>
-          <p className="text-slate-400 text-sm">Real-time supply chain analytics and authorization configurations</p>
-        </div>
-        <button
-          onClick={loadData}
-          disabled={loading}
-          className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-sm font-semibold flex items-center gap-2 border border-slate-700 transition"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Sync Metrics
-        </button>
+    <div className="container-page py-8 sm:py-10">
+      <PageHeader title="Admin dashboard" description="Sales, catalog, moderation and activity in one place." />
+
+      <div className="mb-8 flex gap-1 overflow-x-auto border-b border-line">
+        {([
+          ['overview', 'Overview'],
+          ['products', `Products (${products.length})`],
+          ['reviews', `Reviews${reviews.length ? ` (${reviews.length})` : ''}`],
+          ['activity', 'Activity log'],
+        ] as [Tab, string][]).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm transition cursor-pointer ${tab === key ? 'border-fg font-medium text-fg' : 'border-transparent text-muted hover:text-fg'}`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
-      {/* KPI Cards Grid */}
-      {kpis && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <div className="glass p-5 rounded-2xl flex items-center space-x-4">
-            <div className="p-3 bg-purple-500/10 rounded-xl text-purple-400"><DollarSign className="w-6 h-6" /></div>
-            <div>
-              <span className="text-xs text-slate-400 font-bold block uppercase tracking-wider">Gross Revenue</span>
-              <span className="text-2xl font-black text-white">${kpis.revenue.toFixed(2)}</span>
-            </div>
-          </div>
-          <div className="glass p-5 rounded-2xl flex items-center space-x-4">
-            <div className="p-3 bg-indigo-500/10 rounded-xl text-indigo-400"><ShoppingCart className="w-6 h-6" /></div>
-            <div>
-              <span className="text-xs text-slate-400 font-bold block uppercase tracking-wider">Total Orders</span>
-              <span className="text-2xl font-black text-white">{kpis.totalOrders}</span>
-            </div>
-          </div>
-          <div className="glass p-5 rounded-2xl flex items-center space-x-4">
-            <div className="p-3 bg-cyan-500/10 rounded-xl text-cyan-400"><Users className="w-6 h-6" /></div>
-            <div>
-              <span className="text-xs text-slate-400 font-bold block uppercase tracking-wider">System Users</span>
-              <span className="text-2xl font-black text-white">{kpis.activeUsers}</span>
-            </div>
-          </div>
-          <div className="glass p-5 rounded-2xl flex items-center space-x-4">
-            <div className="p-3 bg-rose-500/10 rounded-xl text-rose-400"><AlertTriangle className="w-6 h-6" /></div>
-            <div>
-              <span className="text-xs text-slate-400 font-bold block uppercase tracking-wider">Low Stock SKUs</span>
-              <span className="text-2xl font-black text-rose-400">{kpis.lowStockCount}</span>
-            </div>
-          </div>
-        </div>
-      )}
+      {message && <div className={`alert mb-6 ${message.type === 'success' ? 'alert-success' : 'alert-error'}`}>{message.text}</div>}
 
-      {/* Tabs Selector */}
-      <div className="flex border-b border-slate-800 space-x-6 text-sm font-semibold">
-        <button onClick={() => setActiveTab('analytics')} className={`pb-3 transition ${activeTab === 'analytics' ? 'border-b-2 border-purple-500 text-purple-400' : 'text-slate-400 hover:text-white'}`}>Sales & Projections</button>
-        <button onClick={() => setActiveTab('products')} className={`pb-3 transition ${activeTab === 'products' ? 'border-b-2 border-purple-500 text-purple-400' : 'text-slate-400 hover:text-white'}`}>Products Catalog</button>
-        <button onClick={() => setActiveTab('reviews')} className={`pb-3 transition ${activeTab === 'reviews' ? 'border-b-2 border-purple-500 text-purple-400' : 'text-slate-400 hover:text-white'}`}>Review Moderation</button>
-        <button onClick={() => setActiveTab('logs')} className={`pb-3 transition ${activeTab === 'logs' ? 'border-b-2 border-purple-500 text-purple-400' : 'text-slate-400 hover:text-white'}`}>Audit Logs</button>
-      </div>
+      {loading ? (
+        <LoadingBlock rows={4} />
+      ) : tab === 'overview' ? (
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <Stat label="Revenue" value={formatPrice(Number(kpis?.revenue ?? 0))} />
+            <Stat label="Orders" value={kpis?.totalOrders ?? 0} hint={`${kpis?.pendingOrders ?? 0} pending`} />
+            <Stat label="Users" value={kpis?.activeUsers ?? 0} />
+            <Stat label="Low-stock products" value={kpis?.lowStockCount ?? 0} tone={kpis?.lowStockCount ? 'danger' : 'default'} hint={`Inventory value ${formatPrice(Number(kpis?.inventoryValue ?? 0))}`} />
+          </div>
 
-      {/* Tab Panels */}
-      {activeTab === 'analytics' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Sales chart */}
-          <div className="lg:col-span-2 glass p-6 rounded-2xl space-y-4">
-            <h3 className="text-lg font-bold text-white flex items-center gap-2">Monthly Sales Ledger</h3>
-            <div className="h-72">
-              {chartData.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={chartData}>
-                    <defs>
-                      <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.4}/>
-                        <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/>
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                    <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} />
-                    <YAxis stroke="#94a3b8" fontSize={11} />
-                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155' }} />
-                    <Area type="monotone" dataKey="sales" stroke="#a78bfa" fillOpacity={1} fill="url(#colorSales)" />
-                  </AreaChart>
-                </ResponsiveContainer>
+          <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+            <section className="card p-6">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-semibold">Sales and forecast</h2>
+                <div className="flex items-center gap-4 text-xs text-muted">
+                  <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-accent" /> Sales</span>
+                  <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-muted" /> Forecast</span>
+                </div>
+              </div>
+              {chartData.length === 0 ? (
+                <p className="py-16 text-center text-sm text-muted">No sales yet. The chart fills in as orders come in.</p>
               ) : (
-                <div className="flex items-center justify-center h-full text-slate-600 text-sm">No transaction history compiled yet.</div>
+                <div className="h-72">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={chartData} margin={{ left: -12, right: 8 }}>
+                      <defs>
+                        <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.25} />
+                          <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid vertical={false} stroke="var(--line)" />
+                      <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: 'var(--muted)', fontSize: 12 }} />
+                      <YAxis tickLine={false} axisLine={false} tick={{ fill: 'var(--muted)', fontSize: 12 }} />
+                      <Tooltip
+                        contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 8, fontSize: 13 }}
+                        labelStyle={{ color: 'var(--fg)' }}
+                        formatter={(v) => formatPrice(Number(v))}
+                      />
+                      <Area type="monotone" dataKey="sales" name="Sales" stroke="var(--accent)" strokeWidth={2} fill="url(#salesFill)" dot={{ r: 3, fill: "var(--accent)" }} />
+                      <Area type="monotone" dataKey="forecast" name="Forecast" stroke="var(--muted)" strokeWidth={2} strokeDasharray="5 4" fill="transparent" />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
               )}
-            </div>
-          </div>
+            </section>
 
-          {/* Forecasting */}
-          <div className="glass p-6 rounded-2xl space-y-6">
-            <h3 className="text-lg font-bold text-white flex items-center gap-2">
-              <BarChart2 className="w-5 h-5 text-indigo-400" /> Sales Trend Forecasts
-            </h3>
-            <p className="text-slate-400 text-xs">Dynamic linear regression slope projection matching historical volume</p>
-            <div className="space-y-4">
-              {forecast.map((f, i) => (
-                <div key={i} className="glass-light p-4 rounded-xl flex justify-between items-center">
-                  <div>
-                    <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider block">Predicted Period</span>
-                    <span className="text-slate-300 font-semibold">{f.month}</span>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-xs text-slate-400 font-bold block">FORECAST VOLUME</span>
-                    <span className="text-lg font-black text-white">${f.forecastedSales.toFixed(2)}</span>
+            <section className="card p-6">
+              <h2 className="text-base font-semibold">Best sellers</h2>
+              {kpis?.bestSellers?.length ? (
+                <ol className="mt-4 space-y-3">
+                  {kpis.bestSellers.map((b, i) => (
+                    <li key={b.name} className="flex items-center gap-3 text-sm">
+                      <span className="w-4 text-muted tabular-nums">{i + 1}</span>
+                      <span className="min-w-0 flex-1 truncate">{b.name}</span>
+                      <span className="text-muted tabular-nums">{b.qty} sold</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="mt-4 text-sm text-muted">Best sellers appear after the first orders.</p>
+              )}
+            </section>
+          </div>
+        </div>
+      ) : tab === 'products' ? (
+        <div className="space-y-6">
+          {formOpen ? (
+            <form onSubmit={saveProduct} className="card p-6">
+              <div className="mb-6 flex items-center justify-between">
+                <h2 className="text-base font-semibold">{editingId ? 'Edit product' : 'New product'}</h2>
+                <button type="button" onClick={() => setFormOpen(false)} className="icon-btn" aria-label="Close form"><X className="h-4 w-4" /></button>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="label" htmlFor="p-name">Name</label>
+                  <input id="p-name" required value={form.name} onChange={field('name')} className="input" />
+                </div>
+                <div>
+                  <label className="label" htmlFor="p-sku">SKU</label>
+                  <input id="p-sku" required value={form.sku} onChange={field('sku')} className="input font-mono" />
+                </div>
+                <div>
+                  <label className="label" htmlFor="p-price">Price (USD)</label>
+                  <input id="p-price" type="number" step="0.01" min="0" required value={form.price} onChange={field('price')} className="input" />
+                </div>
+                <div>
+                  <label className="label" htmlFor="p-cat">Category</label>
+                  <select id="p-cat" required value={form.categoryId} onChange={field('categoryId')} className="input">
+                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="label" htmlFor="p-brand">Brand</label>
+                  <select id="p-brand" required value={form.brandId} onChange={field('brandId')} className="input">
+                    {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="label" htmlFor="p-image">Image URL</label>
+                  <div className="flex gap-3">
+                    <ProductImage src={form.imageUrl} alt="Preview" className="h-10 w-10 shrink-0 rounded-md" />
+                    <input id="p-image" value={form.imageUrl} onChange={field('imageUrl')} className="input" placeholder="/images/products/… or https://…" />
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'products' && (
-        <div className="glass p-6 rounded-2xl space-y-6">
-          <div className="flex justify-between items-center">
-            <h3 className="text-lg font-bold text-white">Manage Catalog Items</h3>
-            <button
-              onClick={() => { resetForm(); setShowProductForm(true); }}
-              className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-lg text-sm shadow-md transition"
-            >
-              Add New Product
-            </button>
-          </div>
-
-          {showProductForm && (
-            <form onSubmit={handleProductSubmit} className="glass-light p-6 rounded-xl grid grid-cols-1 md:grid-cols-2 gap-4">
-              <h4 className="md:col-span-2 text-md font-bold text-purple-400">{editingProduct ? 'Edit Product SKU' : 'New Product SKU'}</h4>
-              <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Product Name</label>
-                <input type="text" required value={name} onChange={(e) => setName(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-white" />
+                <div className="sm:col-span-2">
+                  <label className="label" htmlFor="p-desc">Description</label>
+                  <textarea id="p-desc" rows={3} value={form.description} onChange={field('description')} className="input" />
+                </div>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={form.active} onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))} className="h-4 w-4 accent-[var(--fg)]" />
+                  Listed in the store
+                </label>
               </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">SKU Code</label>
-                <input type="text" required value={sku} onChange={(e) => setSku(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-white" />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">MSRP Price</label>
-                <input type="number" required step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-white" />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Image URL</label>
-                <input type="text" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-white" />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Category</label>
-                <select required value={selectedCat} onChange={(e) => setSelectedCat(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-white">
-                  <option value="">Select Category</option>
-                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-400 mb-1">Brand</label>
-                <select required value={selectedBrand} onChange={(e) => setSelectedBrand(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-white">
-                  <option value="">Select Brand</option>
-                  {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                </select>
-              </div>
-              <div className="flex items-center space-x-3 mt-4 md:col-span-2">
-                <input type="checkbox" id="activeChk" checked={active} onChange={(e) => setActive(e.target.checked)} className="rounded text-purple-600 focus:ring-0" />
-                <label htmlFor="activeChk" className="text-xs text-slate-300 font-bold">Mark product as active and searchable</label>
-              </div>
-              <div className="flex gap-3 md:col-span-2 mt-4">
-                <button type="submit" className="px-5 py-2 bg-purple-600 hover:bg-purple-500 font-bold rounded text-sm text-white">Save Product</button>
-                <button type="button" onClick={resetForm} className="px-5 py-2 bg-slate-800 hover:bg-slate-700 font-bold rounded text-sm text-slate-300">Cancel</button>
+              <div className="mt-6 flex justify-end gap-2">
+                <button type="button" onClick={() => setFormOpen(false)} className="btn btn-secondary">Cancel</button>
+                <button type="submit" className="btn btn-primary">{editingId ? 'Save changes' : 'Create product'}</button>
               </div>
             </form>
+          ) : (
+            <div className="flex justify-end">
+              <button type="button" onClick={openNew} className="btn btn-primary"><Plus className="h-4 w-4" /> New product</button>
+            </div>
           )}
 
-          {/* Product list */}
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left text-slate-400">
-              <thead className="text-xs uppercase bg-slate-900 text-slate-400">
+          <div className="card overflow-x-auto">
+            <table className="table">
+              <thead>
                 <tr>
-                  <th className="px-6 py-3">ID</th>
-                  <th className="px-6 py-3">SKU</th>
-                  <th className="px-6 py-3">Name</th>
-                  <th className="px-6 py-3">Price</th>
-                  <th className="px-6 py-3">Stock Level</th>
-                  <th className="px-6 py-3 text-right">Actions</th>
+                  <th>Product</th>
+                  <th>SKU</th>
+                  <th>Category</th>
+                  <th className="text-right">Price</th>
+                  <th className="text-right">Stock</th>
+                  <th>Status</th>
+                  <th />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody>
                 {products.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-800/40">
-                    <td className="px-6 py-4 font-bold text-white">#{p.id}</td>
-                    <td className="px-6 py-4">{p.sku}</td>
-                    <td className="px-6 py-4 text-slate-200">{p.name}</td>
-                    <td className="px-6 py-4 font-semibold">${p.price.toFixed(2)}</td>
-                    <td className="px-6 py-4">{p.stockLevel} units</td>
-                    <td className="px-6 py-4 text-right flex justify-end gap-3">
-                      <button onClick={() => handleEditProduct(p)} className="text-xs text-indigo-400 hover:underline">Edit</button>
-                      {p.active && <button onClick={() => handleDeleteProduct(p.id)} className="text-xs text-rose-400 hover:underline">Deactivate</button>}
+                  <tr key={p.id}>
+                    <td>
+                      <div className="flex items-center gap-3">
+                        <ProductImage src={p.imageUrl} alt={p.name} className="h-10 w-10 shrink-0 rounded-md" />
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-fg">{p.name}</p>
+                          <p className="text-xs text-muted">{p.brandName}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="font-mono text-xs">{p.sku}</td>
+                    <td>{p.categoryName}</td>
+                    <td className="text-right tabular-nums">{formatPrice(Number(p.price))}</td>
+                    <td className={`text-right tabular-nums ${p.stockLevel != null && p.stockLevel <= 10 ? 'font-medium text-danger' : ''}`}>{p.stockLevel ?? '—'}</td>
+                    <td><span className={`badge ${p.active ? 'badge-success' : 'badge-neutral'}`}>{p.active ? 'Listed' : 'Hidden'}</span></td>
+                    <td>
+                      <div className="flex justify-end gap-1">
+                        <button type="button" onClick={() => openEdit(p)} className="btn btn-ghost btn-sm"><Pencil className="h-3.5 w-3.5" /> Edit</button>
+                        {p.active && <button type="button" onClick={() => deactivate(p)} className="btn btn-ghost btn-sm text-danger">Hide</button>}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -342,58 +373,54 @@ export const AdminDashboard: React.FC = () => {
             </table>
           </div>
         </div>
-      )}
-
-      {activeTab === 'reviews' && (
-        <div className="glass p-6 rounded-2xl space-y-4">
-          <h3 className="text-lg font-bold text-white border-b border-slate-800 pb-3">Moderate Customer Feedback</h3>
-          {pendingReviews.length === 0 ? (
-            <p className="text-slate-500 text-sm">All customer feedback has been moderated.</p>
-          ) : (
-            <div className="space-y-4">
-              {pendingReviews.map((r) => (
-                <div key={r.id} className="glass-light p-4 rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-purple-400 uppercase tracking-wide">{r.product.name}</span>
-                      <span className="text-xs text-slate-500 font-medium">by {r.customer.firstName}</span>
-                    </div>
-                    <p className="text-sm font-semibold text-slate-200 italic">"{r.reviewText}"</p>
+      ) : tab === 'reviews' ? (
+        reviews.length === 0 ? (
+          <EmptyState icon={<MessageSquare className="h-5 w-5" />} title="All caught up" description="New customer reviews waiting for approval will show up here." />
+        ) : (
+          <ul className="space-y-3">
+            {reviews.map((r) => (
+              <li key={r.id} className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="font-medium">{r.product?.name ?? 'Product'}</span>
+                    <Stars value={r.rating} size="h-3.5 w-3.5" />
                   </div>
-                  <button
-                    onClick={() => handleApproveReview(r.id)}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs shadow transition flex items-center gap-1"
-                  >
-                    <CheckCircle className="w-4 h-4" /> Approve & Publish
-                  </button>
+                  {r.reviewText && <p className="mt-2 text-sm text-muted">“{r.reviewText}”</p>}
+                  <p className="mt-2 text-xs text-muted">
+                    {r.customer?.firstName ?? 'Customer'} {r.customer?.lastName ?? ''} · {formatDate(r.createdAt)}
+                  </p>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {activeTab === 'logs' && (
-        <div className="glass p-6 rounded-2xl space-y-4">
-          <h3 className="text-lg font-bold text-white border-b border-slate-800 pb-3 flex items-center gap-2">
-            <ShieldAlert className="w-5 h-5 text-purple-400" /> AOP Audit Event Timeline
-          </h3>
-          <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2">
-            {auditLogs.map((log) => (
-              <div key={log.id} className="glass-light p-4 rounded-xl flex items-start space-x-4 border-l-2 border-indigo-500">
-                <div className="min-w-0 flex-grow space-y-1">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm font-bold text-indigo-400 uppercase tracking-wider">{log.action}</span>
-                    <span className="text-xs text-slate-500 font-medium">{log.createdAt.replace('T', ' ').substring(0, 19)}</span>
-                  </div>
-                  <p className="text-xs text-slate-300 font-mono bg-slate-900 p-2 rounded">{log.details}</p>
-                  <div className="text-[10px] text-slate-500">
-                    Executor: <span className="font-semibold text-slate-400">{log.userEmail}</span> &bull; IP Source: <span className="font-semibold text-slate-400">{log.ipAddress}</span>
-                  </div>
-                </div>
-              </div>
+                <button type="button" onClick={() => approveReview(r.id)} className="btn btn-primary btn-sm shrink-0"><Check className="h-3.5 w-3.5" /> Approve</button>
+              </li>
             ))}
-          </div>
+          </ul>
+        )
+      ) : logs.length === 0 ? (
+        <EmptyState icon={<ScrollText className="h-5 w-5" />} title="No activity yet" />
+      ) : (
+        <div className="card overflow-x-auto">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>When</th>
+                <th>Action</th>
+                <th>User</th>
+                <th>Details</th>
+                <th>IP</th>
+              </tr>
+            </thead>
+            <tbody>
+              {logs.map((log) => (
+                <tr key={log.id}>
+                  <td className="whitespace-nowrap text-muted">{log.createdAt ? new Date(log.createdAt).toLocaleString() : '—'}</td>
+                  <td><span className="badge badge-neutral">{log.action}</span></td>
+                  <td className="whitespace-nowrap">{log.userEmail}</td>
+                  <td className="max-w-md truncate text-muted" title={log.details}>{log.details}</td>
+                  <td className="font-mono text-xs text-muted">{log.ipAddress}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

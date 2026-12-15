@@ -17,7 +17,7 @@
               <div class="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-850 flex items-center justify-between">
                 <div class="flex items-center space-x-4">
                   <img
-                    [src]="item.imageUrl || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500'"
+                    [src]="item.imageUrl | imgUrl"
                     [alt]="item.productName"
                     class="w-16 h-16 object-cover rounded-lg border border-slate-200 dark:border-slate-800"
                   />
@@ -68,7 +68,7 @@
               <div class="bg-slate-55 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-850 flex items-center justify-between">
                 <div class="flex items-center space-x-4">
                   <img
-                    [src]="item.imageUrl || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500'"
+                    [src]="item.imageUrl | imgUrl"
                     [alt]="item.productName"
                     class="w-12 h-12 object-cover rounded-lg border border-slate-200 dark:border-slate-800"
                   />

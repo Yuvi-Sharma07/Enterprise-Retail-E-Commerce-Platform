@@ -1,5 +1,6 @@
 package com.enterprise.ecommerce.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
@@ -23,12 +24,15 @@ public class User {
     private String email;
 
     @Column(nullable = false)
+    @JsonIgnore
     private String password;
 
     private boolean enabled;
 
+    @JsonIgnore
     private String verificationToken;
 
+    @JsonIgnore
     private String resetPasswordToken;
 
     @ManyToMany(fetch = FetchType.EAGER)
