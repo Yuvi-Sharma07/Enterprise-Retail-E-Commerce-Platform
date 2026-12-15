@@ -77,7 +77,7 @@ export class AuthService {
 
   async verifyEmail(token: string): Promise<any> {
     return firstValueFrom(
-      this.http.get<any>(`${API_BASE_URL}/api/auth/verify?token=${token}`)
+      this.http.get<any>(`${API_BASE_URL}/api/auth/verify?token=${encodeURIComponent(token)}`)
     );
   }
 

@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { App } from './app';
+import { ThemeService } from './shared/theme.service';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -28,11 +29,14 @@ describe('App', () => {
 
   it('should toggle dark mode on the document root', async () => {
     const fixture = TestBed.createComponent(App);
+    const theme = TestBed.inject(ThemeService);
+    theme.theme.set('dark');
     await fixture.whenStable();
     expect(document.documentElement.classList.contains('dark')).toBe(true);
 
-    fixture.componentInstance.darkMode.set(false);
+    theme.toggle();
     await fixture.whenStable();
     expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(localStorage.getItem('theme')).toBe('light');
   });
 });

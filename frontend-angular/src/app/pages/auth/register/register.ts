@@ -1,18 +1,25 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../services/auth.service';
+import { IconComponent } from '../../../shared/icon';
+import { errorMessage } from '../../../shared/shop';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, IconComponent],
   templateUrl: './register.html'
 })
 export class RegisterComponent {
   private authService = inject(AuthService);
   private router = inject(Router);
+
+  readonly roles = [
+    { value: 'CUSTOMER', label: 'Shopper', description: 'Browse and buy products' },
+    { value: 'SUPPLIER', label: 'Supplier', description: 'Fulfil purchase orders' },
+    { value: 'WAREHOUSE_MANAGER', label: 'Warehouse', description: 'Manage stock' },
+  ];
 
   email = '';
   password = '';
@@ -46,14 +53,13 @@ export class RegisterComponent {
       }
 
       const res = await this.authService.register(payload);
-      this.success.set(res.message || 'Registration successful! Verification required.');
+      this.success.set(res.message || 'Account created. Check your email to verify it, then sign in.');
       
       setTimeout(() => {
         this.router.navigate(['/login']);
       }, 6000);
-    } catch (err: any) {
-      console.error(err);
-      this.error.set(err.error?.message || 'Registration failed. Please check inputs.');
+    } catch (err) {
+      this.error.set(errorMessage(err, 'Registration failed. Please check your details.'));
     } finally {
       this.loading.set(false);
     }

@@ -1,25 +1,194 @@
-/* You can add global styles to this file, and also import other style files */
-
-@import 'tailwindcss';
+@import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-body {
-  min-height: 100vh;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+/*
+ * Design tokens. Components use the semantic colours below (bg-surface, text-muted,
+ * border-line, bg-primary ...) so light and dark mode come from one set of classes.
+ */
+:root {
+  --bg: #fbfbf9;
+  --surface: #ffffff;
+  --subtle: #f1f1ee;
+  --line: #ecece8;
+  --line-strong: #d6d6d0;
+  --fg: #141414;
+  --muted: #6b6b66;
+  --primary: #141414;
+  --primary-hover: #3a3a38;
+  --primary-fg: #fbfbf9;
+  --accent: #2e4a3f;
+  --accent-soft: #e8eeeb;
+  --success: #15803d;
+  --success-soft: #ecfdf3;
+  --warning: #b45309;
+  --warning-soft: #fff7e6;
+  --danger: #b91c1c;
+  --danger-soft: #fef2f2;
+  --info: #1d4ed8;
+  --info-soft: #eff4ff;
+  color-scheme: light;
 }
 
-/* Glassmorphism custom classes */
-.glass {
-  background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+.dark {
+  --bg: #0f0f0e;
+  --surface: #181817;
+  --subtle: #21211f;
+  --line: #2a2a28;
+  --line-strong: #3d3d3a;
+  --fg: #f3f3f0;
+  --muted: #a3a39d;
+  --primary: #f3f3f0;
+  --primary-hover: #d6d6d0;
+  --primary-fg: #141414;
+  --accent: #8fb5a4;
+  --accent-soft: #1a2622;
+  --success: #4ade80;
+  --success-soft: #0f2418;
+  --warning: #fbbf24;
+  --warning-soft: #2a1f0a;
+  --danger: #f87171;
+  --danger-soft: #2a1212;
+  --info: #93b4ff;
+  --info-soft: #141c33;
+  color-scheme: dark;
 }
 
-.glass-light {
-  background: rgba(255, 255, 255, 0.03);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+  }
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--fg);
+  }
+  /* Icons are outlines; a fill-* class on <app-icon> fills the shape (filled stars and hearts). */
+  app-icon svg {
+    fill: none;
+  }
+  app-icon[class*="fill-"] svg {
+    fill: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10;
+  }
+
+  .card {
+    @apply rounded-lg border border-line bg-surface;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer;
+  }
+  .btn-sm {
+    @apply px-3.5 py-1.5 text-xs;
+  }
+  .btn-primary {
+    @apply bg-primary text-primary-fg hover:bg-primary-hover;
+  }
+  .btn-secondary {
+    @apply border border-line-strong bg-surface text-fg hover:bg-subtle;
+  }
+  .btn-ghost {
+    @apply text-muted hover:bg-subtle hover:text-fg;
+  }
+  .btn-danger {
+    @apply border border-line-strong bg-surface text-danger hover:bg-danger-soft;
+  }
+  .icon-btn {
+    @apply relative inline-flex h-10 w-10 items-center justify-center rounded-full text-muted transition-colors hover:bg-subtle hover:text-fg cursor-pointer;
+  }
+
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-fg;
+  }
+  .input {
+    @apply block w-full rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-sm text-fg placeholder:text-muted transition-colors focus:border-fg focus:outline-none;
+  }
+  .hint {
+    @apply mt-1.5 text-xs text-muted;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium;
+  }
+  .badge-neutral { @apply bg-subtle text-muted; }
+  .badge-success { @apply bg-success-soft text-success; }
+  .badge-warning { @apply bg-warning-soft text-warning; }
+  .badge-danger { @apply bg-danger-soft text-danger; }
+  .badge-info { @apply bg-info-soft text-info; }
+  .badge-accent { @apply bg-accent-soft text-accent; }
+
+  .alert {
+    @apply rounded-lg px-3 py-2.5 text-sm;
+  }
+  .alert-error { @apply bg-danger-soft text-danger; }
+  .alert-success { @apply bg-success-soft text-success; }
+
+  .table {
+    @apply w-full text-left text-sm;
+  }
+  .table th {
+    @apply border-b border-line px-4 py-3 text-xs font-medium text-muted;
+  }
+  .table td {
+    @apply border-b border-line px-4 py-3 align-middle;
+  }
+  .table tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .tab {
+    @apply shrink-0 whitespace-nowrap rounded-full border border-transparent px-4 py-1.5 text-sm text-muted transition-colors hover:text-fg cursor-pointer;
+  }
+  .tab-active {
+    @apply border-fg text-fg;
+  }
+
+  .eyebrow {
+    @apply text-xs uppercase tracking-[0.08em] text-muted;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-subtle;
+  }
 }

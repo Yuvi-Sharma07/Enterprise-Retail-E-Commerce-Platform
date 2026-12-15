@@ -1,138 +1,183 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../../../environments/environment';
-import { AuthService } from '../../../services/auth.service';
+import { IconComponent } from '../../../shared/icon';
+import { EmptyStateComponent, PageHeaderComponent, ProductImageComponent, StatusBadgeComponent } from '../../../shared/ui';
+import { errorMessage, formatDate } from '../../../shared/shop';
+
+interface Warehouse {
+  id: number;
+  name: string;
+  location: string;
+  maxCapacity: number;
+}
+
+interface StockRow {
+  id: number;
+  stockQuantity: number;
+  product: { id: number; name: string; sku: string; imageUrl?: string };
+}
+
+interface PurchaseOrder {
+  id: number;
+  quantity: number;
+  status: string;
+  deliveryTrackingNumber?: string;
+  createdAt?: string;
+  product: { id: number; name: string; sku: string; imageUrl?: string };
+  warehouse: { id: number; name: string };
+  supplier: { id: number; name: string };
+}
+
+interface Option {
+  id: number;
+  name: string;
+}
 
 @Component({
   selector: 'app-warehouse-dashboard',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './warehouse.html'
+  imports: [FormsModule, IconComponent, EmptyStateComponent, PageHeaderComponent, ProductImageComponent, StatusBadgeComponent],
+  templateUrl: './warehouse.html',
 })
-export class WarehouseDashboardComponent implements OnInit {
+export class WarehouseDashboardComponent {
   private http = inject(HttpClient);
-  public authService = inject(AuthService);
+  readonly formatDate = formatDate;
 
-  warehouses = signal<any[]>([]);
-  selectedWarehouseId = signal<number | null>(null);
-  warehouseStock = signal<any[]>([]);
-  incomingPOs = signal<any[]>([]);
-  products = signal<any[]>([]);
+  warehouses = signal<Warehouse[]>([]);
+  selectedId = signal<number | null>(null);
+  stock = signal<StockRow[]>([]);
+  orders = signal<PurchaseOrder[]>([]);
+  products = signal<Option[]>([]);
+  suppliers = signal<Option[]>([]);
+  filter = signal('');
+  message = signal<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Stock Transfer Form State
-  sourceWarehouseId = '';
-  targetWarehouseId = '';
-  transferProductId = '';
-  transferQty = '';
+  transfer = { source: '', target: '', productId: '', quantity: '' };
+  newWarehouse = signal<{ name: string; location: string; capacity: string } | null>(null);
+  newPo = signal<{ supplierId: string; warehouseId: string; productId: string; quantity: string } | null>(null);
 
-  // Create Warehouse Form State
-  showCreateForm = signal<boolean>(false);
-  newName = '';
-  newLocation = '';
-  newCapacity = '';
+  selected = computed(() => this.warehouses().find((w) => w.id === this.selectedId()));
+  totalUnits = computed(() => this.stock().reduce((n, s) => n + s.stockQuantity, 0));
+  incoming = computed(() => this.orders().filter((o) => ['PENDING', 'APPROVED', 'SHIPPED'].includes(o.status)));
+  visibleStock = computed(() => {
+    const q = this.filter().trim().toLowerCase();
+    const rows = q ? this.stock().filter((s) => s.product.name.toLowerCase().includes(q) || s.product.sku.toLowerCase().includes(q)) : this.stock();
+    return [...rows].sort((a, b) => a.stockQuantity - b.stockQuantity);
+  });
 
-  ngOnInit() {
+  constructor() {
     this.loadData();
+    effect(() => {
+      if (this.selectedId()) this.loadStock();
+    });
+  }
+
+  private api<T>(method: 'get' | 'post' | 'put', path: string, body?: unknown) {
+    const url = `${API_BASE_URL}/api${path}`;
+    return firstValueFrom(method === 'get' ? this.http.get<T>(url) : method === 'post' ? this.http.post<T>(url, body ?? {}) : this.http.put<T>(url, body ?? {}));
+  }
+
+  flash(type: 'success' | 'error', text: string) {
+    this.message.set({ type, text });
+    setTimeout(() => this.message.set(null), 4000);
   }
 
   async loadData() {
+    const [wh, po, prod, sup] = await Promise.allSettled([
+      this.api<Warehouse[]>('get', '/warehouses'),
+      this.api<PurchaseOrder[]>('get', '/suppliers/pos'),
+      this.api<{ content: Option[] }>('get', '/products?size=100&sortBy=name&direction=ASC'),
+      this.api<Option[]>('get', '/suppliers'),
+    ]);
+    if (wh.status === 'fulfilled') {
+      this.warehouses.set(wh.value);
+      if (wh.value.length && this.selectedId() == null) this.selectedId.set(wh.value[0].id);
+    }
+    if (po.status === 'fulfilled') this.orders.set(po.value);
+    if (prod.status === 'fulfilled') this.products.set(prod.value.content || []);
+    if (sup.status === 'fulfilled') this.suppliers.set(sup.value);
+  }
+
+  async loadStock() {
+    const id = this.selectedId();
+    if (!id) return;
     try {
-      const whRes = await firstValueFrom(
-        this.http.get<any[]>(`${API_BASE_URL}/api/warehouses`)
-      );
-      this.warehouses.set(whRes);
-
-      if (whRes.length > 0 && !this.selectedWarehouseId()) {
-        this.selectedWarehouseId.set(whRes[0].id);
-        this.loadWarehouseStock(whRes[0].id);
-      } else if (this.selectedWarehouseId()) {
-        this.loadWarehouseStock(this.selectedWarehouseId()!);
-      }
-
-      const poRes = await firstValueFrom(
-        this.http.get<any[]>(`${API_BASE_URL}/api/suppliers/pos`)
-      );
-      this.incomingPOs.set(
-        poRes.filter((po: any) => po.status === 'SHIPPED' || po.status === 'APPROVED' || po.status === 'PENDING')
-      );
-
-      const prodRes = await firstValueFrom(
-        this.http.get<any>(`${API_BASE_URL}/api/products?size=100`)
-      );
-      this.products.set(prodRes.content || []);
-    } catch (err) {
-      console.error(err);
+      this.stock.set(await this.api<StockRow[]>('get', `/warehouses/${id}/stock`));
+    } catch {
+      this.stock.set([]);
     }
   }
 
-  async loadWarehouseStock(warehouseId: number) {
-    try {
-      const res = await firstValueFrom(
-        this.http.get<any[]>(`${API_BASE_URL}/api/warehouses/${warehouseId}/stock`)
-      );
-      this.warehouseStock.set(res);
-    } catch (err) {
-      console.error(err);
-    }
+  usage(w: Warehouse) {
+    return Math.min(100, (this.totalUnits() / Math.max(1, w.maxCapacity)) * 100);
   }
 
-  selectWarehouse(id: number) {
-    this.selectedWarehouseId.set(id);
-    this.loadWarehouseStock(id);
+  openNewPo() {
+    this.newPo.set({
+      supplierId: String(this.suppliers()[0]?.id ?? ''),
+      warehouseId: String(this.selectedId() ?? ''),
+      productId: String(this.products()[0]?.id ?? ''),
+      quantity: '',
+    });
   }
 
-  async handleCreateWarehouse() {
+  async createWarehouse() {
+    const w = this.newWarehouse();
+    if (!w) return;
     try {
-      await firstValueFrom(
-        this.http.post<any>(`${API_BASE_URL}/api/warehouses`, {
-          name: this.newName,
-          location: this.newLocation,
-          maxCapacity: Number(this.newCapacity)
-        })
-      );
-      alert('Warehouse created successfully!');
-      this.newName = '';
-      this.newLocation = '';
-      this.newCapacity = '';
-      this.showCreateForm.set(false);
-      this.loadData();
-    } catch (err: any) {
-      console.error(err);
-      alert(err.error?.message || 'Error occurred.');
-    }
-  }
-
-  async handleTransferStock() {
-    try {
-      await firstValueFrom(
-        this.http.post<any>(`${API_BASE_URL}/api/warehouses/transfer`, {
-          sourceWarehouseId: Number(this.sourceWarehouseId),
-          targetWarehouseId: Number(this.targetWarehouseId),
-          productId: Number(this.transferProductId),
-          quantity: Number(this.transferQty)
-        })
-      );
-      alert('Stock transfer completed successfully!');
-      this.transferQty = '';
-      this.loadData();
-    } catch (err: any) {
-      console.error(err);
-      alert(err.error?.message || 'Transfer failed.');
-    }
-  }
-
-  async handleReceiveShipment(poId: number) {
-    try {
-      await firstValueFrom(
-        this.http.put<any>(`${API_BASE_URL}/api/suppliers/pos/${poId}/status?status=DELIVERED`, {})
-      );
-      alert('Shipment received! Warehouse inventory has been auto-replenished.');
+      await this.api('post', '/warehouses', { name: w.name, location: w.location, maxCapacity: Number(w.capacity) });
+      this.newWarehouse.set(null);
+      this.flash('success', 'Warehouse created.');
       this.loadData();
     } catch (err) {
-      console.error(err);
+      this.flash('error', errorMessage(err, 'Could not create the warehouse.'));
+    }
+  }
+
+  async transferStock() {
+    try {
+      await this.api('post', '/warehouses/transfer', {
+        sourceWarehouseId: Number(this.transfer.source),
+        targetWarehouseId: Number(this.transfer.target),
+        productId: Number(this.transfer.productId),
+        quantity: Number(this.transfer.quantity),
+      });
+      this.transfer = { ...this.transfer, quantity: '' };
+      this.flash('success', 'Stock transferred.');
+      this.loadStock();
+    } catch (err) {
+      this.flash('error', errorMessage(err, 'Transfer failed.'));
+    }
+  }
+
+  async createPo() {
+    const po = this.newPo();
+    if (!po) return;
+    try {
+      await this.api('post', '/suppliers/pos', {
+        supplierId: Number(po.supplierId),
+        warehouseId: Number(po.warehouseId),
+        productId: Number(po.productId),
+        quantity: Number(po.quantity),
+      });
+      this.newPo.set(null);
+      this.flash('success', 'Purchase order sent to the supplier.');
+      this.loadData();
+    } catch (err) {
+      this.flash('error', errorMessage(err, 'Could not create the purchase order.'));
+    }
+  }
+
+  async receive(po: PurchaseOrder) {
+    try {
+      await this.api('put', `/suppliers/pos/${po.id}/status?status=DELIVERED`);
+      this.flash('success', `Received ${po.quantity} × ${po.product.name} into ${po.warehouse.name}.`);
+      this.loadData();
+      this.loadStock();
+    } catch (err) {
+      this.flash('error', errorMessage(err, 'Could not receive this shipment.'));
     }
   }
 }
