@@ -1,387 +1,195 @@
-# Enterprise Retail E-Commerce Platform
+<div align="center">
 
-> A production-ready, scalable Full-Stack E-Commerce Platform built using **Spring Boot, React, Angular, PostgreSQL, Redis and Docker**. Designed with modern software engineering principles, clean architecture, secure authentication, and enterprise-grade backend practices.
+# rb cart: Enterprise Retail E-Commerce Platform
 
+A full-stack store with a customer shop, an admin back office, warehouse operations and a supplier portal.<br>
+Spring Boot API · React and Angular frontends · PostgreSQL · Redis · Docker
+
+**[Open the live demo](https://yuvi-sharma07.github.io/Enterprise-Retail-E-Commerce-Platform/)** · [Benchmarks](benchmarks/README.md) · [Run it locally](#quick-start)
+
+[![CI](https://github.com/Yuvi-Sharma07/Enterprise-Retail-E-Commerce-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Yuvi-Sharma07/Enterprise-Retail-E-Commerce-Platform/actions/workflows/ci.yml)
+[![Live demo](https://github.com/Yuvi-Sharma07/Enterprise-Retail-E-Commerce-Platform/actions/workflows/pages.yml/badge.svg)](https://yuvi-sharma07.github.io/Enterprise-Retail-E-Commerce-Platform/)
 ![Java](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F)
 ![React](https://img.shields.io/badge/React-19-61DAFB)
 ![Angular](https://img.shields.io/badge/Angular-22-DD0031)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-336791)
-![Redis](https://img.shields.io/badge/Redis-Cache-red)
-![Docker](https://img.shields.io/badge/Docker-Container-blue)
+![Lighthouse](https://img.shields.io/badge/Lighthouse-95%20mobile%20%C2%B7%20100%20desktop-0cce6b)
 
----
+<img src="docs/screenshots/home.jpg" alt="The rb cart home page: a 'Fewer things. Better made.' hero with a chair, a lamp and a mug" width="900">
 
-# Overview
+</div>
 
-Enterprise E-Commerce Platform is a complete full-stack shopping application built to demonstrate real-world software engineering practices used in modern technology companies.
+## Try it in 30 seconds
 
-Unlike beginner CRUD applications, this project focuses on scalability, clean architecture, backend optimization, secure authentication, database normalization, caching, containerization, smart product discovery, and production deployment.
+Open the **[live demo](https://yuvi-sharma07.github.io/Enterprise-Retail-E-Commerce-Platform/)** and sign in with one of the buttons on the login page:
 
-The project mimics the architecture used in enterprise e-commerce systems while maintaining a clean and modular codebase suitable for SDE interviews and portfolio projects.
+| Role | Email | Password | What to try |
+|---|---|---|---|
+| Customer | customer@ecomm.com | customer123 | Search "shoes under 80", add to cart, pay with code `SUMMER20` |
+| Admin | admin@ecomm.com | admin123 | See your order in revenue, edit products, moderate reviews |
+| Warehouse manager | manager@ecomm.com | manager123 | Receive a supplier shipment, transfer stock between warehouses |
+| Supplier | supplier@ecomm.com | supplier123 | Ship a purchase order with a tracking number |
 
----
+> The live demo is a static build on GitHub Pages. In demo mode the React app swaps its HTTP layer for an in-browser mock of the API, seeded from the real backend's data and saved in `localStorage`, so every flow works without a server and nothing leaves your browser. **Reset demo** in the top bar restores the original data. Run it with Docker (below) to use the real Spring Boot backend.
 
-# Features
+## Highlights
 
-## Authentication
+- **Four roles, four workspaces.** Customers shop, admins run the catalog and analytics, warehouse managers move stock, suppliers fulfil purchase orders. Every API route is protected with JWT and `@PreAuthorize` role checks.
+- **Complete order lifecycle.** Cart and save-for-later, coupons, Stripe payment intents, stock reserved at payment, then Pending → Confirmed → Packed → Shipped → Delivered, with cancel and return.
+- **Inventory across warehouses.** Per-warehouse stock with low-stock alerts, transfers, and supplier purchase orders that add stock when they are received.
+- **Natural-language search.** "running shoes under 150" becomes a category plus a price cap. Filters live in the URL, so any results page can be shared.
+- **Admin analytics.** Revenue and order KPIs, a sales forecast, best sellers, an audit log, and Excel or PDF exports.
+- **Fast.** The catalog serves 2,040 requests per second after an N+1 query fix (2.4× faster), and the storefront scores 95 on mobile and 100 on desktop in Lighthouse. See [Benchmarks](#benchmarks).
+- **Secure by default.** BCrypt passwords, refresh tokens, email verification, password reset, and a test that keeps password hashes and tokens out of every JSON response.
+- **Two frontends, one API.** A React 19 + Tailwind storefront and an Angular 22 standalone-components app talk to the same backend.
 
-- JWT Authentication
-- Secure Login
-- Secure Registration
-- Password Hashing (bcrypt)
-- Protected Routes
-- Role-Based Access Control
-- Token Validation
+## Screenshots
 
----
+| | |
+|---|---|
+| <img src="docs/screenshots/catalog.jpg" alt="Product grid with category tabs"> | <img src="docs/screenshots/product.jpg" alt="Product page for a smartwatch"> |
+| **Catalog**: category tabs, filters and sorting | **Product page**: stock, reviews, related products |
+| <img src="docs/screenshots/cart.jpg" alt="Cart with three items and an order summary"> | <img src="docs/screenshots/orders.jpg" alt="Order history with status trackers"> |
+| **Cart**: quantities, save for later | **Orders**: live status tracker, cancel and return |
+| <img src="docs/screenshots/admin.jpg" alt="Admin dashboard with revenue, orders and a sales chart"> | <img src="docs/screenshots/warehouse.jpg" alt="Warehouse dashboard with stock levels and a transfer form"> |
+| **Admin**: KPIs, forecast, best sellers | **Warehouse**: stock per site, transfers, purchase orders |
+| <img src="docs/screenshots/supplier.jpg" alt="Supplier portal listing purchase orders"> | <img src="docs/screenshots/home-dark.jpg" alt="The home page in dark mode"> |
+| **Supplier portal**: ship purchase orders | **Dark mode**: follows the system setting |
 
-## Product Management
+## Benchmarks
 
-- Browse Products
-- Product Search
-- Category Filtering
-- Product Details
-- Pagination
-- Image Support
-- Product Ratings
-- Inventory Tracking
+Measured on a 4 vCPU, 16 GB machine against the full Docker stack. Full method and results are in [benchmarks/README.md](benchmarks/README.md).
 
----
+| API route (50 connections) | Requests/s | p99 |
+|---|---:|---:|
+| Catalog page, 12 products | 2,040 | 192 ms |
+| Search with a price filter | 3,075 | 209 ms |
+| Product details | 3,545 | 197 ms |
+| Categories (cached) | 7,420 | 182 ms |
+| Cart, signed in | 1,723 | 217 ms |
 
-## Shopping Cart
+| Frontend | Result |
+|---|---|
+| Lighthouse, mobile | 95 performance · 100 accessibility · 100 best practices · 100 SEO |
+| Lighthouse, desktop | 100 · 100 · 100 · 100 |
+| JavaScript on first load | 117 KB gzip, down from 223 KB once the staff dashboards were lazy-loaded |
 
-- Add to Cart
-- Remove Items
-- Update Quantity
-- Persistent Cart
-- Cart Price Calculation
-
----
-
-## Wishlist
-
-- Add Products
-- Remove Products
-- View Wishlist
-
----
-
-## Orders
-
-- Place Order
-- Order History
-- Order Details
-- Order Status
-- Purchase Tracking
-
----
-
-## Admin Dashboard
-
-- Dashboard Analytics
-- User Management
-- Product CRUD
-- Category CRUD
-- Inventory Management
-- Order Management
-- Sales Statistics
-
----
-
-## Smart Discovery
-
-- Natural-language search (e.g. "running shoes under 150" searches for sneakers with a $150 price cap)
-- Category, price and sort filters kept in the URL, so filtered pages can be shared
-- Popular products (based on product view counts) and related products on each product page
-- Light and dark themes, following the system setting by default
-
----
-
-## Backend Features
-
-- Spring Boot REST APIs
-- Spring Data JPA / Hibernate
-- Spring Security with JWT
-- PostgreSQL Database
-- Redis Caching
-- Dependency Injection
-- Modular Architecture
-- API Validation
-- Error Handling
-- Logging
-- Environment Configuration
-
----
-
-## Frontend Features
-
-- React (Vite) on port 80
-- Angular (standalone components) on port 81
-- React Router / Angular Router
-- Axios / Angular HttpClient
-- Responsive Design
-- Modern UI
-- Reusable Components
-- Loading States
-- Toast Notifications
-- Protected Pages
-
----
-
-# System Architecture
+## Architecture
 
 ```text
-     React Frontend (:80)    Angular Frontend (:81)
-                 │                 │
-                 └────────┬────────┘
-                          ▼
-            Spring Boot REST API (:8080)
-            Spring Security + JWT, JPA
-                          │
-                ┌─────────┴─────────┐
-                ▼                   ▼
-           PostgreSQL           Redis Cache
+  React storefront (:80)        Angular app (:81)        Live demo (GitHub Pages)
+            │                          │                 React + in-browser mock API
+            └────────────┬─────────────┘
+                         ▼
+          Spring Boot 3.5 REST API (:8080)
+   Spring Security + JWT · JPA/Hibernate · OpenAPI
+                         │
+              ┌──────────┴──────────┐
+              ▼                     ▼
+         PostgreSQL 15          Redis 7 (cache)
 ```
 
----
+| Layer | Technology |
+|---|---|
+| Backend | Java 21, Spring Boot 3.5, Spring Security, JWT (jjwt), Spring Data JPA, Bean Validation, springdoc OpenAPI, Stripe, ZXing barcodes, Apache POI and OpenPDF exports |
+| Data | PostgreSQL in Docker, H2 in the `dev` profile, Redis for caching |
+| React frontend | React 19, Vite 8, Tailwind CSS 4, React Router 7, Axios, Recharts, Lucide icons |
+| Angular frontend | Angular 22 standalone components and signals, HttpClient interceptors, route guards |
+| Delivery | Docker Compose, GitHub Actions CI (backend tests, lint, builds, Angular tests), GitHub Pages for the demo |
 
-# Tech Stack
-
-## Frontend
-
-- React 19 + Vite
-- Angular 22
-- React Router / Angular Router
-- Axios
-- Tailwind CSS
-- Recharts
-
----
-
-## Backend
-
-- Java 21
-- Spring Boot 3.5
-- Spring Data JPA / Hibernate
-- Spring Security
-- JWT (jjwt)
-- Bean Validation
-- Stripe, ZXing (barcodes), Apache POI / OpenPDF (exports)
-- springdoc OpenAPI (Swagger UI)
-- H2 (dev profile)
-
----
-
-## Database
-
-- PostgreSQL
-
----
-
-## Caching
-
-- Redis
-
----
-
-## DevOps
-
-- Docker
-- Docker Compose
-- Git
-- GitHub
-
----
-
-# Project Structure
+<details>
+<summary><b>Project structure</b></summary>
 
 ```text
-enterprise-ecommerce/
-
-│
-├── backend/
-│   ├── src/main/java/com/enterprise/ecommerce/
-│   │   ├── config/
-│   │   ├── controller/
-│   │   ├── dto/
-│   │   ├── exception/
-│   │   ├── model/
-│   │   ├── repository/
-│   │   ├── security/
-│   │   └── service/
-│   ├── src/main/resources/application.yml
-│   └── pom.xml
-│
-├── frontend/              (React + Vite)
+.
+├── backend/                 Spring Boot API
+│   └── src/main/java/com/enterprise/ecommerce/
+│       ├── config/          security, CORS, cache, seed data
+│       ├── controller/      15 REST controllers
+│       ├── dto/  model/  repository/  service/
+│       ├── exception/       global error handling
+│       └── security/        JWT filter and token service
+├── frontend/                React storefront and dashboards
 │   └── src/
-│       ├── components/
-│       ├── context/
-│       ├── pages/
-│       └── services/
-│
-├── frontend-angular/      (Angular)
-│   └── src/app/
-│       ├── components/
-│       ├── guards/
-│       ├── interceptors/
-│       ├── pages/
-│       └── services/
-│
-├── README.md
+│       ├── components/  context/  lib/  pages/  services/
+│       └── demo/            in-browser mock API for the live demo
+├── frontend-angular/        Angular app
+├── benchmarks/              API load test and results
+├── docs/screenshots/
+├── .github/workflows/       CI and the Pages deploy
 └── docker-compose.yml
 ```
+</details>
 
----
+<details>
+<summary><b>API overview</b></summary>
 
-# Authentication Flow
+All routes are under `/api`. Swagger UI is at http://localhost:8080/swagger-ui.html.
 
-```text
-User Login
-      │
-      ▼
-Spring Security Authentication
-      │
-      ▼
-Password Verification
-      │
-      ▼
-JWT Token Generation
-      │
-      ▼
-Protected API Access
-```
+| Area | Routes |
+|---|---|
+| Auth | `POST /auth/login`, `/auth/register`, `/auth/refresh-token`, `/auth/forgot-password`, `/auth/reset-password`, `GET /auth/verify` |
+| Catalog | `GET /products` (search, filters, paging), `GET /products/{id}`, `/products/frequently-viewed`, `/products/categories`, `/products/brands`; admin `POST`/`PUT`/`DELETE` |
+| Cart and wishlist | `GET /cart/{customerId}`, `POST /cart/{id}/add`, `PUT /cart/{id}/update`, `POST /cart/{id}/toggle-save`, `DELETE /cart/{id}/remove`; `/wishlist/...` |
+| Orders | `POST /orders/checkout`, `POST /orders/{id}/pay`, `/cancel`, `/return`, `PUT /orders/{id}/status`, `GET /orders/customer/{customerId}` |
+| Reviews and coupons | `GET /reviews/product/{id}`, `POST /reviews`, `PUT /reviews/{id}/approve`; `GET /coupons/validate` |
+| Inventory | `GET /warehouses`, `/warehouses/{id}/stock`, `POST /warehouses/transfer`, `GET /inventory/low-stock` |
+| Suppliers | `GET /suppliers`, `GET /suppliers/pos`, `POST /suppliers/pos`, `PUT /suppliers/pos/{id}/status`, `PUT /suppliers/pos/{id}/ship` |
+| Admin | `GET /dashboard/kpis`, `/dashboard/forecast`, `/audit-logs`, `/export/excel`, `/export/pdf` |
+</details>
 
----
+## Quick start
 
-# Database Design
-
-Main entities include:
-
-- Users
-- Products
-- Categories
-- Orders
-- Order Items
-- Cart
-- Wishlist
-- Reviews
-
-Relationships are normalized to reduce redundancy and improve scalability.
-
----
-
-# API Highlights
-
-## Authentication
-
-```http
-POST /register
-POST /login
-GET /me
-```
-
-## Products
-
-```http
-GET /products
-GET /products/{id}
-POST /products
-PUT /products/{id}
-DELETE /products/{id}
-```
-
-## Categories
-
-```http
-GET /categories
-POST /categories
-```
-
-## Cart
-
-```http
-GET /cart
-POST /cart/add
-DELETE /cart/remove
-```
-
-## Orders
-
-```http
-POST /orders
-GET /orders
-GET /orders/{id}
-```
-
----
-
-# Product Discovery
-
-Current discovery features are rule-based:
-
-- Search prompts are matched against product keywords to build a catalog query
-- The Frequently Viewed list ranks products by how often they are opened
-- Category, brand, price and sort filters narrow the catalog
-
-A machine-learning recommendation engine is listed under Future Enhancements.
-
----
-
-# Installation
-
-## Clone Repository
+### With Docker (recommended)
 
 ```bash
 git clone https://github.com/Yuvi-Sharma07/Enterprise-Retail-E-Commerce-Platform.git
+```
 
+```bash
 cd Enterprise-Retail-E-Commerce-Platform
 ```
 
----
-
-## Backend Setup
-
 ```bash
-cd backend
-
-./mvnw spring-boot:run
+docker compose up --build
 ```
 
-Requires Java 21. The default `dev` profile uses an in-memory H2 database, so no PostgreSQL or Redis is needed locally. The API runs on http://localhost:8080 and Swagger UI on http://localhost:8080/swagger-ui.html.
-```
+- React storefront: http://localhost
+- Angular app: http://localhost:81
+- API and Swagger UI: http://localhost:8080/swagger-ui.html
 
----
+On first start the backend seeds 31 products in 7 categories, two warehouses, two suppliers with purchase orders, the demo accounts above, and the coupons `SUMMER20` (20% off) and `WELCOME10` ($10 off). Product photos ship with the backend, so no external image host is needed. To reseed from scratch, run `docker compose down -v` and start again.
 
-## Frontend Setup
+### Without Docker
 
-Requires Node.js 22.22+ (or 24.15+).
-
-React:
+Backend (Java 21). The default `dev` profile uses in-memory H2, so PostgreSQL and Redis are not needed:
 
 ```bash
-cd frontend
+cd backend && ./mvnw spring-boot:run
+```
 
-npm install
+React (Node.js 22.22+ or 24.15+):
 
-npm run dev
+```bash
+cd frontend && npm install && npm run dev
 ```
 
 Angular:
 
 ```bash
-cd frontend-angular
-
-npm install
-
-npm start
+cd frontend-angular && npm install && npm start
 ```
 
----
+### Build the demo yourself
 
-## Environment Variables
+```bash
+cd frontend && VITE_DEMO=true npm run build
+```
 
-The `prod` profile (used by Docker) reads these variables:
+The [Pages workflow](.github/workflows/pages.yml) does this on every push to `master`, adds the product images and deploys the result.
+
+<details>
+<summary><b>Environment variables (prod profile)</b></summary>
 
 ```env
 SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/ecomm
@@ -403,134 +211,36 @@ MAIL_PASSWORD=
 ```
 
 The React app reads `VITE_API_URL` at build time (default `http://localhost:8080`).
+</details>
 
----
-
-# Docker
-
-Run the entire application using Docker Compose.
-
-```bash
-docker-compose up --build
-```
-
-- React frontend: http://localhost
-- Angular frontend: http://localhost:81
-- Backend API: http://localhost:8080
-
-## Demo Accounts
-
-The backend seeds these accounts on first start:
-
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | admin@ecomm.com | admin123 |
-| Warehouse Manager | manager@ecomm.com | manager123 |
-| Supplier | supplier@ecomm.com | supplier123 |
-| Customer | customer@ecomm.com | customer123 |
-
-New customers, suppliers and warehouse managers can sign up from the Register page. Admin accounts cannot be self-registered.
-
-The login page has one-click buttons that fill in each demo account.
-
-### Seed data
-
-On first start the backend also seeds 31 products across 7 categories, two warehouses, two suppliers with sample purchase orders, and the coupons `SUMMER20` (20% off) and `WELCOME10` ($10 off). Product photos are bundled with the backend under `backend/src/main/resources/static/images/products/` and served at `/images/products/...`, so they load without any external image host.
-
-The seeder only runs when the database has no products. To reseed after pulling catalog changes, remove the database volume:
-
-```bash
-docker-compose down -v
-docker-compose up --build
-```
-
----
-
-# Future Enhancements
-
-- Stripe Payment Gateway
-- Razorpay Integration
-- Elasticsearch
-- Kafka Event Streaming
-- Kubernetes Deployment
-- CI/CD Pipeline
-- Microservices Architecture
-- GraphQL API
-- AI Chatbot (LLM-backed shopping assistant)
-- AI Product Recommendation Engine (collaborative filtering / hybrid ranking)
-- Fraud Detection
-- Deep Learning Recommendation Engine
-- Real-Time Notifications
-- Email Verification
-- Social Login
-- Product Reviews with Sentiment Analysis
-
----
-
-# Testing
+## Testing
 
 ```bash
 cd backend && ./mvnw test
 ```
 
-- Unit tests (JUnit 5, Mockito) for authentication and order services
-- Spring Boot application context test
-
----
-
-# Screenshots
-
-```text
-screenshots/
-
-Home Page
-Products Page
-Product Details
-Shopping Cart
-Checkout
-Orders
-Admin Dashboard
-Analytics
+```bash
+cd frontend && npm run lint && npm run build
 ```
 
-Replace this section with actual screenshots after deployment.
+```bash
+cd frontend-angular && npx ng test --watch=false
+```
 
----
+Backend tests cover authentication, orders, the application context and JSON exposure of sensitive fields. CI runs all three suites on every push and pull request.
 
-# Learning Outcomes
+## Roadmap
 
-This project demonstrates practical experience with:
+- Razorpay alongside Stripe
+- Elasticsearch for catalog search
+- Kafka events for orders and stock
+- Real-time notifications over WebSockets
+- Recommendations from purchase history
+- Social login
+- Kubernetes manifests
 
-- Full-Stack Web Development
-- REST API Design
-- Authentication & Authorization
-- Database Design
-- ORM with Spring Data JPA / Hibernate
-- Backend Architecture
-- Caching using Redis
-- Docker Containerization
-- Git Workflow
-- Scalable Software Engineering
-- Enterprise Project Structure
+## Author
 
----
+**Yuvraj Sharma**, Computer Science student and full-stack developer.
 
-# Contributing
-
-Contributions are welcome.
-
-1. Fork the repository.
-2. Create a new feature branch.
-3. Commit your changes.
-4. Push your branch.
-5. Open a Pull Request.
-
----
-
-# Author
-
-**Yuvraj Sharma**
-
-Computer Science Student | Backend Developer | AI Enthusiast | Full Stack Developer
-
-If you found this project useful, consider giving it a star on GitHub.
+If this project helped you, consider giving it a star.
