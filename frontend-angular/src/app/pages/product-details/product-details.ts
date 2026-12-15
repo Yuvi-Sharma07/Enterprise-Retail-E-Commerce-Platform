@@ -1,105 +1,141 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ImgUrlPipe } from '../../pipes/img-url.pipe';
-import { ActivatedRoute } from '@angular/router';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
-import { CartService } from '../../services/cart.service';
 import { CurrencyService } from '../../services/currency.service';
 import { ProductService } from '../../services/product.service';
+import { ShopperService } from '../../shared/wishlist.service';
+import { IconComponent } from '../../shared/icon';
+import { ProductCardComponent, ProductSummary } from '../../shared/product-card';
+import { EmptyStateComponent, ProductImageComponent, QuantityStepperComponent, StarsComponent } from '../../shared/ui';
+import { errorMessage, formatDate } from '../../shared/shop';
+
+interface Product extends ProductSummary {
+  description?: string;
+  sku?: string;
+  categoryId?: number;
+}
+
+interface Review {
+  id: number;
+  rating: number;
+  reviewText?: string;
+  createdAt?: string;
+  customer?: { firstName?: string; lastName?: string };
+}
 
 @Component({
   selector: 'app-product-details',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ImgUrlPipe],
-  templateUrl: './product-details.html'
+  imports: [RouterLink, FormsModule, IconComponent, ProductCardComponent, EmptyStateComponent, ProductImageComponent, QuantityStepperComponent, StarsComponent],
+  templateUrl: './product-details.html',
 })
-export class ProductDetailsComponent implements OnInit {
-  public authService = inject(AuthService);
-  private cartService = inject(CartService);
-  public currencyService = inject(CurrencyService);
-  private productService = inject(ProductService);
+export class ProductDetailsComponent {
   private route = inject(ActivatedRoute);
+  private productService = inject(ProductService);
+  auth = inject(AuthService);
+  currency = inject(CurrencyService);
+  shopper = inject(ShopperService);
 
-  productId = signal<number>(0);
-  product = signal<any>(null);
-  barcodeImg = signal<string>('');
-  qrcodeImg = signal<string>('');
+  readonly formatDate = formatDate;
+  private id = toSignal(this.route.paramMap, { requireSync: true });
 
-  // Reviews state
-  reviews = signal<any[]>([]);
-  rating = signal<number>(5);
-  reviewText = signal<string>('');
-  avgRating = signal<number>(0.0);
+  product = signal<Product | null>(null);
+  notFound = signal(false);
+  reviews = signal<Review[]>([]);
+  avgRating = signal(0);
+  codes = signal<{ barcode?: string; qrcode?: string }>({});
+  related = signal<ProductSummary[]>([]);
+  quantity = signal(1);
+  adding = signal(false);
+  added = signal(false);
+  rating = signal(5);
+  reviewText = '';
+  reviewMessage = signal<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  ngOnInit() {
-    this.route.params.subscribe((params) => {
-      const id = Number(params['id']);
-      if (id) {
-        this.productId.set(id);
-        this.fetchProductDetails(id);
+  outOfStock = computed(() => {
+    const s = this.product()?.stockLevel;
+    return s != null && s <= 0;
+  });
+  lowStock = computed(() => {
+    const s = this.product()?.stockLevel;
+    return s != null && s > 0 && s <= 10;
+  });
+  maxQuantity = computed(() => {
+    const s = this.product()?.stockLevel;
+    return s && s > 0 ? Math.min(99, s) : 99;
+  });
+  wishlisted = computed(() => !!this.product() && this.shopper.wishlistIds().includes(this.product()!.id));
+  ratingSummary = computed(() => {
+    const n = this.reviews().length;
+    return n > 0 ? `${this.avgRating().toFixed(1)} · ${n} ${n === 1 ? 'review' : 'reviews'}` : 'No reviews yet';
+  });
+
+  constructor() {
+    effect((onCleanup) => {
+      const id = Number(this.id().get('id'));
+      let cancelled = false;
+      onCleanup(() => (cancelled = true));
+      this.product.set(null);
+      this.notFound.set(false);
+      this.quantity.set(1);
+      this.codes.set({});
+      this.related.set([]);
+      this.reviewMessage.set(null);
+      window.scrollTo(0, 0);
+
+      this.productService.getProduct(id).subscribe({
+        next: (p: Product) => {
+          if (cancelled) return;
+          this.product.set(p);
+          if (p.sku) {
+            Promise.all([firstValueFrom(this.productService.getBarcode(encodeURIComponent(p.sku))), firstValueFrom(this.productService.getQrcode(encodeURIComponent(p.sku)))])
+              .then(([b, qr]) => !cancelled && this.codes.set({ barcode: b.image, qrcode: qr.image }))
+              .catch(() => this.codes.set({}));
+          }
+          if (p.categoryId) {
+            this.productService.getProducts({ page: 0, size: 5, sortBy: 'id', direction: 'DESC', categoryId: String(p.categoryId) }).subscribe({
+              next: (r) => !cancelled && this.related.set((r.content || []).filter((x: ProductSummary) => x.id !== p.id).slice(0, 4)),
+            });
+          }
+        },
+        error: () => !cancelled && this.notFound.set(true),
+      });
+      this.productService.getReviews(id).subscribe({ next: (r) => !cancelled && this.reviews.set(r), error: () => this.reviews.set([]) });
+      this.productService.getAverageRating(id).subscribe({ next: (r) => !cancelled && this.avgRating.set(Number(r) || 0), error: () => this.avgRating.set(0) });
+    });
+  }
+
+  reviewerName(r: Review): string {
+    return r.customer ? `${r.customer.firstName ?? ''} ${(r.customer.lastName ?? '').charAt(0)}.`.trim() : 'Customer';
+  }
+
+  async addToCart() {
+    const p = this.product();
+    if (!p) return;
+    this.adding.set(true);
+    try {
+      if (await this.shopper.addToCart(p.id, this.quantity())) {
+        this.added.set(true);
+        setTimeout(() => this.added.set(false), 2000);
       }
-    });
-  }
-
-  fetchProductDetails(id: number) {
-    this.productService.getProduct(id).subscribe({
-      next: (prod: any) => {
-        this.product.set(prod);
-        
-        // Fetch barcode and QR code
-        this.productService.getBarcode(prod.sku).subscribe({
-          next: (res: any) => this.barcodeImg.set(res.image),
-          error: (err: any) => console.error(err)
-        });
-
-        this.productService.getQrcode(prod.sku).subscribe({
-          next: (res: any) => this.qrcodeImg.set(res.image),
-          error: (err: any) => console.error(err)
-        });
-
-        // Fetch reviews
-        this.fetchReviews(id);
-      },
-      error: (err: any) => console.error(err)
-    });
-  }
-
-  fetchReviews(id: number) {
-    this.productService.getReviews(id).subscribe({
-      next: (revs: any[]) => this.reviews.set(revs),
-      error: (err: any) => console.error(err)
-    });
-
-    this.productService.getAverageRating(id).subscribe({
-      next: (avg: number) => this.avgRating.set(avg),
-      error: (err: any) => console.error(err)
-    });
-  }
-
-  onSubmitReview() {
-    const user = this.authService.currentUser();
-    if (!user || !user.customerId) {
-      alert('Please log in as customer to submit reviews');
-      return;
+    } finally {
+      this.adding.set(false);
     }
-
-    const text = this.reviewText().trim();
-    if (!text) return;
-
-    this.productService.submitReview(this.productId(), user.customerId, this.rating(), text).subscribe({
-      next: () => {
-        alert('Review submitted! It will appear after admin moderation.');
-        this.reviewText.set('');
-      },
-      error: (err: any) => {
-        console.error(err);
-        alert('Failed to submit review.');
-      }
-    });
   }
 
-  addItem(productId: number, quantity: number) {
-    this.cartService.addItem(productId, quantity);
+  async submitReview() {
+    const p = this.product();
+    const customerId = this.auth.currentUser()?.customerId;
+    if (!p || !customerId) return;
+    try {
+      await firstValueFrom(this.productService.submitReview(p.id, customerId, this.rating(), this.reviewText));
+      this.reviewText = '';
+      this.rating.set(5);
+      this.reviewMessage.set({ type: 'success', text: 'Thanks! Your review will appear once it has been approved.' });
+    } catch (err) {
+      this.reviewMessage.set({ type: 'error', text: errorMessage(err, 'Could not submit your review.') });
+    }
   }
 }

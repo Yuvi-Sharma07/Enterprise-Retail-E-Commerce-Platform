@@ -41,7 +41,7 @@ Open the **[live demo](https://yuvi-sharma07.github.io/Enterprise-Retail-E-Comme
 - **Admin analytics.** Revenue and order KPIs, a sales forecast, best sellers, an audit log, and Excel or PDF exports.
 - **Fast.** The catalog serves 2,040 requests per second after an N+1 query fix (2.4× faster), and the storefront scores 95 on mobile and 100 on desktop in Lighthouse. See [Benchmarks](#benchmarks).
 - **Secure by default.** BCrypt passwords, refresh tokens, email verification, password reset, and a test that keeps password hashes and tokens out of every JSON response.
-- **Two frontends, one API.** A React 19 + Tailwind storefront and an Angular 22 standalone-components app talk to the same backend.
+- **Two frontends, one API, one design.** A React 19 storefront and an Angular 22 app (standalone components and signals) share the same design system and talk to the same backend.
 
 ## Screenshots
 
