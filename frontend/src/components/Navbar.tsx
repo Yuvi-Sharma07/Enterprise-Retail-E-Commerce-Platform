@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronDown, Heart, LayoutDashboard, LogOut, Moon, Package, Search, ShoppingBag, Sun, User } from 'lucide-react';
+import { ChevronDown, Heart, LayoutDashboard, LogOut, Moon, Package, Search, Sun, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useCurrency, CURRENCY_MAP, type CurrencyCode } from '../context/CurrencyContext';
@@ -57,13 +57,10 @@ export const Navbar: React.FC<Props> = ({ theme, onToggleTheme }) => {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-md">
-      <div className="container-page flex h-16 items-center gap-4 sm:gap-6">
-        <Link to="/" className="flex shrink-0 items-center gap-2 text-fg" aria-label="rb cart home">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-fg">
-            <ShoppingBag className="h-4 w-4" strokeWidth={2.25} />
-          </span>
-          <span className="hidden text-lg font-semibold tracking-tight sm:inline">rb cart</span>
+    <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur-md">
+      <div className="container-page flex h-[72px] items-center gap-4 sm:gap-8">
+        <Link to="/" className="shrink-0 text-[17px] font-semibold tracking-[-0.02em] text-fg" aria-label="rb cart home">
+          rb cart
         </Link>
 
         <nav className="hidden items-center gap-1 text-sm md:flex">
@@ -84,7 +81,7 @@ export const Navbar: React.FC<Props> = ({ theme, onToggleTheme }) => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search products, e.g. shoes under 150"
-            className="input h-10 rounded-full pl-9"
+            className="input h-10 rounded-full border-line bg-subtle pl-9 focus:bg-surface"
             aria-label="Search products"
           />
         </form>
@@ -112,13 +109,8 @@ export const Navbar: React.FC<Props> = ({ theme, onToggleTheme }) => {
               <Link to="/wishlist" className="icon-btn" aria-label="Wishlist">
                 <Heart className="h-[18px] w-[18px]" />
               </Link>
-              <Link to="/cart" className="icon-btn relative" aria-label={`Cart, ${cartCount} items`}>
-                <ShoppingBag className="h-[18px] w-[18px]" />
-                {cartCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-white tabular-nums">
-                    {cartCount}
-                  </span>
-                )}
+              <Link to="/cart" className="ml-1 flex h-10 items-center gap-2 rounded-full border border-line-strong px-4 text-sm text-fg transition hover:bg-subtle" aria-label={`Cart, ${cartCount} items`}>
+                Bag <span className="text-muted tabular-nums">{cartCount}</span>
               </Link>
             </>
           )}
