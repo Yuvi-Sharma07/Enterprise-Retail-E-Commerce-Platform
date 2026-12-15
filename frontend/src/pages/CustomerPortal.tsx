@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Heart, Package, RotateCcw, ShieldCheck, ShoppingBag, SlidersHorizontal, Truck, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Heart, Package, RotateCcw, ShoppingBag, SlidersHorizontal, Truck, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useCurrency } from '../context/CurrencyContext';
@@ -209,55 +209,35 @@ export const Catalog: React.FC = () => {
   return (
     <div className="container-page py-8 sm:py-10">
       {!filtered && page === 0 && (
-        <section className="mb-12 overflow-hidden rounded-2xl border border-line bg-surface">
-          <div className="grid items-center gap-8 p-8 sm:p-12 md:grid-cols-[1.1fr_1fr]">
-            <div>
-              <p className="text-sm font-medium text-accent">New season</p>
-              <h1 className="mt-3 text-3xl font-semibold tracking-tight text-fg sm:text-5xl sm:leading-[1.05]">
-                Everyday things,
-                <br />
-                made well.
-              </h1>
-              <p className="mt-4 max-w-md text-base text-muted">
-                Electronics, apparel, kitchen and home essentials from brands we trust. Free delivery and 30-day returns on every order.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <a href="#products" className="btn btn-primary">Shop all products</a>
-                {categories[0] && (
-                  <button type="button" onClick={() => update({ category: String(categories[0].id) })} className="btn btn-secondary">
-                    Browse {categories[0].name}
-                  </button>
-                )}
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              {products.slice(0, 4).map((p, i) => (
-                <Link key={p.id} to={`/product/${p.id}`} className={i % 2 === 1 ? 'translate-y-6' : ''}>
-                  <ProductImage src={p.imageUrl} alt={p.name} className="aspect-square w-full rounded-xl" />
-                </Link>
-              ))}
+        <section className="flex flex-wrap items-center gap-12 pb-20 pt-6 sm:pt-12 lg:gap-16">
+          <div className="min-w-0 flex-[1_1_420px]">
+            <p className="eyebrow">Spring collection</p>
+            <h1 className="mt-6 text-5xl font-medium leading-[1.02] tracking-[-0.045em] text-fg sm:text-7xl">
+              Fewer things.
+              <br />
+              Better made.
+            </h1>
+            <p className="mt-7 max-w-md text-[17px] leading-relaxed text-muted">
+              Furniture, tech and kitchen essentials, chosen to last for years and look quiet in any room.
+            </p>
+            <div className="mt-10 flex flex-wrap items-center gap-3">
+              <a href="#products" className="btn h-12 bg-accent px-7 text-[15px] text-white hover:opacity-90 dark:text-bg">Shop the collection</a>
+              <a href="#approach" className="btn h-12 px-5 text-[15px] text-fg hover:text-muted">Our approach →</a>
             </div>
           </div>
-          <div className="grid grid-cols-1 divide-y divide-line border-t border-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            {[
-              { icon: <Truck className="h-4 w-4" />, text: 'Free delivery on all orders' },
-              { icon: <RotateCcw className="h-4 w-4" />, text: '30-day free returns' },
-              { icon: <ShieldCheck className="h-4 w-4" />, text: 'Secure checkout with Stripe' },
-            ].map((perk) => (
-              <div key={perk.text} className="flex items-center justify-center gap-2 px-4 py-4 text-sm text-muted">
-                {perk.icon}
-                {perk.text}
-              </div>
-            ))}
+          <div className="grid min-w-0 flex-[1_1_520px] grid-cols-2 gap-4">
+            <ProductImage src="/images/products/upholstered-dining-chair.jpg" alt="Upholstered dining chair" className="row-span-2 h-[420px] w-full rounded sm:h-[560px]" />
+            <ProductImage src="/images/products/arc-floor-lamp.jpg" alt="Arc floor lamp" className="h-[202px] w-full rounded sm:h-[272px]" />
+            <ProductImage src="/images/products/white-ceramic-mug.jpg" alt="White ceramic mug" className="h-[202px] w-full rounded sm:h-[272px]" />
           </div>
         </section>
       )}
 
       <div id="products" className="scroll-mt-24">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-6 border-b border-line pb-7">
           <div>
-            <h2 className="text-2xl font-semibold tracking-tight text-fg">{title}</h2>
-            <p className="mt-1 text-sm text-muted">
+            <h2 className="text-3xl font-medium tracking-[-0.03em] text-fg">{filtered ? title : 'New in'}</h2>
+            <p className="mt-2 text-sm text-muted">
               {loading ? 'Loading…' : `${totalItems} ${totalItems === 1 ? 'product' : 'products'}`}
               {parsed.query && parsed.query.toLowerCase() !== q.trim().toLowerCase() && <> · searching for “{parsed.query}”</>}
               {parsed.maxPrice != null && !maxPriceParam && <> · under {parsed.maxPrice}</>}
@@ -267,7 +247,7 @@ export const Catalog: React.FC = () => {
             <button type="button" onClick={() => setFiltersOpen((o) => !o)} className="btn btn-secondary btn-sm" aria-expanded={filtersOpen}>
               <SlidersHorizontal className="h-3.5 w-3.5" /> Price
             </button>
-            <select value={sort} onChange={(e) => update({ sort: e.target.value === 'newest' ? null : e.target.value })} className="input h-8 w-auto py-0 pr-8 text-sm" aria-label="Sort products">
+            <select value={sort} onChange={(e) => update({ sort: e.target.value === 'newest' ? null : e.target.value })} className="input h-8 w-auto rounded-full py-0 pr-8 text-xs" aria-label="Sort products">
               {SORT_OPTIONS.map((o) => (
                 <option key={o.key} value={o.key}>{o.label}</option>
               ))}
@@ -275,10 +255,10 @@ export const Catalog: React.FC = () => {
           </div>
         </div>
 
-        <div className="mb-6 flex gap-2 overflow-x-auto pb-1">
-          <button type="button" onClick={() => update({ category: null })} className={`tab ${!categoryId ? 'tab-active' : ''}`}>All</button>
+        <div className="my-8 flex gap-1 overflow-x-auto" role="tablist" aria-label="Category">
+          <button type="button" role="tab" aria-selected={!categoryId} onClick={() => update({ category: null })} className={`tab ${!categoryId ? 'tab-active' : ''}`}>All</button>
           {categories.map((c) => (
-            <button key={c.id} type="button" onClick={() => update({ category: String(c.id) })} className={`tab ${String(c.id) === categoryId ? 'tab-active' : ''}`}>
+            <button key={c.id} type="button" role="tab" aria-selected={String(c.id) === categoryId} onClick={() => update({ category: String(c.id) })} className={`tab ${String(c.id) === categoryId ? 'tab-active' : ''}`}>
               {c.name}
             </button>
           ))}
@@ -313,10 +293,10 @@ export const Catalog: React.FC = () => {
         {error ? (
           <div className="alert alert-error">{error}</div>
         ) : loading ? (
-          <div className="grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-3 lg:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i}>
-                <div className="skeleton aspect-square" />
+                <div className="skeleton aspect-[4/5] rounded" />
                 <div className="skeleton mt-3 h-4 w-2/3" />
                 <div className="skeleton mt-2 h-4 w-1/3" />
               </div>
@@ -330,7 +310,7 @@ export const Catalog: React.FC = () => {
             action={<button type="button" onClick={() => setParams(new URLSearchParams())} className="btn btn-secondary">Clear all filters</button>}
           />
         ) : (
-          <div className="grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-3 lg:grid-cols-4">
             {products.map((p) => (
               <ProductCard
                 key={p.id}
@@ -366,9 +346,34 @@ export const Catalog: React.FC = () => {
         )}
       </div>
 
+      {!filtered && page === 0 && (
+        <section id="approach" className="mt-28 flex scroll-mt-24 flex-wrap items-center gap-12 rounded bg-subtle p-6 sm:p-12 lg:gap-16 lg:p-16">
+          <ProductImage src="/images/products/velvet-three-seat-sofa.jpg" alt="Velvet three-seat sofa" className="h-[300px] min-w-0 flex-[1_1_480px] rounded sm:h-[460px]" />
+          <div className="min-w-0 flex-[1_1_340px]">
+            <p className="eyebrow">Our approach</p>
+            <h2 className="mt-5 text-4xl font-medium leading-[1.1] tracking-[-0.035em] text-fg">Made to be used every day, for a long time.</h2>
+            <p className="mt-6 text-[17px] leading-relaxed text-muted">
+              We keep the range small on purpose. Every order ships free, with 30 days to change your mind.
+            </p>
+            <div className="mt-10 grid grid-cols-1 gap-6 border-t border-line-strong pt-7 sm:grid-cols-3">
+              {[
+                ['Free delivery', 'On every order, in 3–5 days'],
+                ['30-day returns', 'Free, no questions asked'],
+                ['Secure checkout', 'Payments handled by Stripe'],
+              ].map(([t, d]) => (
+                <div key={t}>
+                  <p className="text-[15px] font-medium text-fg">{t}</p>
+                  <p className="mt-1.5 text-[13px] leading-normal text-muted">{d}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {!filtered && popular.length >= 2 && (
-        <section className="mt-20">
-          <h2 className="mb-6 text-xl font-semibold tracking-tight text-fg">Popular right now</h2>
+        <section className="mt-28">
+          <h2 className="mb-8 text-3xl font-medium tracking-[-0.03em] text-fg">Popular right now</h2>
           <div className="grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-4">
             {popular.map((p) => (
               <ProductCard key={p.id} product={p} />
@@ -458,7 +463,7 @@ export const ProductDetails: React.FC = () => {
   if (!product) {
     return (
       <div className="container-page grid gap-12 py-10 md:grid-cols-2">
-        <div className="skeleton aspect-square" />
+        <div className="skeleton aspect-[4/5] rounded" />
         <div className="space-y-4">
           <div className="skeleton h-5 w-1/4" />
           <div className="skeleton h-9 w-3/4" />
@@ -550,7 +555,7 @@ export const ProductDetails: React.FC = () => {
               </button>
               {wishlist.enabled && (
                 <button type="button" onClick={() => wishlist.toggle(product.id)} className="btn btn-secondary h-11 w-11 px-0" aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'} aria-pressed={wishlisted}>
-                  <Heart className={`h-4 w-4 ${wishlisted ? 'fill-accent text-accent' : ''}`} />
+                  <Heart className={`h-4 w-4 ${wishlisted ? 'fill-fg text-fg' : ''}`} />
                 </button>
               )}
             </div>
@@ -670,7 +675,7 @@ export const ProductDetails: React.FC = () => {
 };
 
 const StarIcon: React.FC<{ filled: boolean }> = ({ filled }) => (
-  <svg viewBox="0 0 24 24" className={`h-6 w-6 ${filled ? 'fill-accent text-accent' : 'fill-none text-line-strong'}`} stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
+  <svg viewBox="0 0 24 24" className={`h-6 w-6 ${filled ? 'fill-fg text-fg' : 'fill-none text-line-strong'}`} stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
     <path strokeLinejoin="round" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5-4.9-4.6 6.6-.8z" />
   </svg>
 );
@@ -1078,7 +1083,7 @@ export const WishlistPage: React.FC = () => {
       ) : entries.length === 0 ? (
         <EmptyState icon={<Heart className="h-5 w-5" />} title="Nothing saved yet" description="Tap the heart on any product to keep it here for later." action={<Link to="/" className="btn btn-primary">Browse products</Link>} />
       ) : (
-        <div className="grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-3 lg:grid-cols-4">
           {entries.map(({ product }) => (
             <ProductCard
               key={product.id}

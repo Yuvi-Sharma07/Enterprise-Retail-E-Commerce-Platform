@@ -18,7 +18,7 @@ export const ProductImage: React.FC<{ src?: string | null; alt: string; classNam
 export const Stars: React.FC<{ value: number; size?: string }> = ({ value, size = 'h-4 w-4' }) => (
   <div className="flex items-center gap-0.5" aria-label={`${value.toFixed(1)} out of 5`}>
     {[1, 2, 3, 4, 5].map((i) => (
-      <Star key={i} className={`${size} ${i <= Math.round(value) ? 'fill-accent text-accent' : 'text-line-strong'}`} strokeWidth={1.5} />
+      <Star key={i} className={`${size} ${i <= Math.round(value) ? 'fill-fg text-fg' : 'text-line-strong'}`} strokeWidth={1.5} />
     ))}
   </div>
 );
