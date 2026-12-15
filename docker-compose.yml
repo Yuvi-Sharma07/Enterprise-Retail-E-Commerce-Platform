@@ -25,20 +25,23 @@ services:
     ports:
       - "8080:8080"
     environment:
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_NAME: ecomm
-      DB_USER: postgres
-      DB_PASSWORD: postgres
-      REDIS_HOST: cache
-      REDIS_PORT: 6379
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/ecomm
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_DATA_REDIS_HOST: cache
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_SSL_ENABLED: "false"
+      CORS_ALLOWED_ORIGINS: http://localhost,http://localhost:81,http://localhost:5173,http://localhost:4200
       JWT_SECRET: 9a6ZpG5xK9a6ZpG5xK9a6ZpG5xK9a6ZpG5xK9a6ZpG5xK9a6ZpG5xK9a6ZpG5xK
     depends_on:
       - db
       - cache
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8080
     container_name: ecomm_frontend
     ports:
       - "80:80"

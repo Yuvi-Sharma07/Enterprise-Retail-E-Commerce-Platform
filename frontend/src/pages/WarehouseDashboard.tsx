@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import API from '../services/api';
 import { Home, Layers, MoveRight, CornerDownRight, CheckSquare } from 'lucide-react';
 
@@ -21,12 +21,12 @@ export const WarehouseDashboard: React.FC = () => {
   const [newLocation, setNewLocation] = useState('');
   const [newCapacity, setNewCapacity] = useState('');
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       const whRes = await API.get('/warehouses');
       setWarehouses(whRes.data);
-      if (whRes.data.length > 0 && !selectedWarehouseId) {
-        setSelectedWarehouseId(whRes.data[0].id);
+      if (whRes.data.length > 0) {
+        setSelectedWarehouseId((prev) => prev || whRes.data[0].id);
       }
 
       // Load Shipped POs representing incoming shipments
@@ -38,9 +38,9 @@ export const WarehouseDashboard: React.FC = () => {
     } catch (err) {
       console.error(err);
     }
-  };
+  }, []);
 
-  const loadWarehouseStock = async () => {
+  const loadWarehouseStock = useCallback(async () => {
     if (!selectedWarehouseId) return;
     try {
       const res = await API.get(`/warehouses/${selectedWarehouseId}/stock`);
@@ -48,15 +48,15 @@ export const WarehouseDashboard: React.FC = () => {
     } catch (err) {
       console.error(err);
     }
-  };
+  }, [selectedWarehouseId]);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   useEffect(() => {
     loadWarehouseStock();
-  }, [selectedWarehouseId]);
+  }, [loadWarehouseStock]);
 
   const handleCreateWarehouse = async (e: React.FormEvent) => {
     e.preventDefault();
