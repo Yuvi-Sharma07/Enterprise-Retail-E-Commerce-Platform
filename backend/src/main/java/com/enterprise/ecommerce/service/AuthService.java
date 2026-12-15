@@ -29,6 +29,9 @@ public class AuthService {
     private RoleRepository roleRepository;
 
     @Autowired
+    private CartRepository cartRepository;
+
+    @Autowired
     private CustomerRepository customerRepository;
 
     @Autowired
@@ -77,6 +80,10 @@ public class AuthService {
     public void registerUser(RegisterRequest signUpRequest) {
         if (userRepository.existsByEmail(signUpRequest.getEmail())) {
             throw new IllegalArgumentException("Error: Email is already in use!");
+        }
+
+        if (signUpRequest.getRole() != null && "ADMIN".equalsIgnoreCase(signUpRequest.getRole().trim())) {
+            throw new IllegalArgumentException("Error: Administrator accounts cannot be self-registered.");
         }
 
         bootstrapRoles();
@@ -136,7 +143,7 @@ public class AuthService {
                     .customer(savedCustomer)
                     .items(new ArrayList<>())
                     .build();
-            // Cart creation handled internally
+            cartRepository.save(cart);
         }
 
         sendVerificationEmail(savedUser);

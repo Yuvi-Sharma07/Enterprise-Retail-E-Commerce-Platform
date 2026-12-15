@@ -26,7 +26,7 @@ public class ReviewController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('CUSTOMER')")
+    @PreAuthorize("hasRole('CUSTOMER') and @ownership.isCustomer(#customerId)")
     public ResponseEntity<Review> createReview(
             @RequestParam Long productId,
             @RequestParam Long customerId,

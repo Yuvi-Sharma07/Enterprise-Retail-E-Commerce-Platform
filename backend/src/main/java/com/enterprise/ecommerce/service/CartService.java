@@ -48,7 +48,7 @@ public class CartService {
                 });
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public CartDTO getCart(Long customerId) {
         Cart cart = getOrCreateCartEntity(customerId);
         return convertToDTO(cart);
