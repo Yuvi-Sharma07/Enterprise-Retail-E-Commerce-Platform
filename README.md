@@ -418,6 +418,19 @@ docker-compose up --build
 - Angular frontend: http://localhost:81
 - Backend API: http://localhost:8080
 
+## Demo Accounts
+
+The backend seeds these accounts on first start:
+
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | admin@ecomm.com | admin123 |
+| Warehouse Manager | manager@ecomm.com | manager123 |
+| Supplier | supplier@ecomm.com | supplier123 |
+| Customer | customer@ecomm.com | customer123 |
+
+New customers, suppliers and warehouse managers can sign up from the Register page. Admin accounts cannot be self-registered.
+
 ---
 
 # Future Enhancements
