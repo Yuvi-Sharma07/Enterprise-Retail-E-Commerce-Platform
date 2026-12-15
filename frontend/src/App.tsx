@@ -1,13 +1,15 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { useAuth } from './context/AuthContext';
 import { useTheme } from './lib/theme';
+import { IS_DEMO } from './services/api';
 import { Login, Register, VerifyEmail, ForgotPassword, ResetPassword } from './pages/AuthPages';
 import { Catalog, ProductDetails, CartPage, CheckoutPage, CustomerProfile, WishlistPage } from './pages/CustomerPortal';
-import { AdminDashboard } from './pages/AdminDashboard';
-import { WarehouseDashboard } from './pages/WarehouseDashboard';
-import { SupplierDashboard } from './pages/SupplierDashboard';
+// Staff dashboards (and the charts library) load only when someone opens them.
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+const WarehouseDashboard = lazy(() => import('./pages/WarehouseDashboard').then((m) => ({ default: m.WarehouseDashboard })));
+const SupplierDashboard = lazy(() => import('./pages/SupplierDashboard').then((m) => ({ default: m.SupplierDashboard })));
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode; allowedRoles?: string[] }> = ({ children, allowedRoles }) => {
   const { user, loading, isAuthenticated } = useAuth();
@@ -21,6 +23,25 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; allowedRoles?: strin
   }
 
   return <>{children}</>;
+};
+
+const DemoBar: React.FC = () => {
+  const reset = async () => {
+    if (!window.confirm('Reset the demo? Your cart, orders and other changes in this browser will be cleared.')) return;
+    (await import('./demo/mockApi')).resetDemo();
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('user');
+    window.location.href = import.meta.env.BASE_URL;
+  };
+  return (
+    <div className="bg-fg text-bg">
+      <div className="container-page flex flex-wrap items-center justify-center gap-x-3 gap-y-1 py-2 text-center text-xs">
+        <span>Live demo: the backend runs in your browser and nothing you do here is sent anywhere.</span>
+        <button type="button" onClick={reset} className="cursor-pointer underline underline-offset-2 hover:opacity-80">Reset demo</button>
+      </div>
+    </div>
+  );
 };
 
 const Footer: React.FC = () => (
@@ -41,8 +62,10 @@ function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-bg text-fg">
+      {IS_DEMO && <DemoBar />}
       <Navbar theme={theme} onToggleTheme={toggle} />
       <main className="flex-1">
+        <Suspense fallback={<div className="container-page py-24 text-center text-sm text-muted">Loading…</div>}>
         <Routes>
           <Route path="/" element={<Catalog />} />
           <Route path="/product/:id" element={<ProductDetails />} />
@@ -64,6 +87,7 @@ function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </main>
       <Footer />
     </div>

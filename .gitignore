@@ -10,6 +10,5 @@
 *.log
 .DS_Store
 
-# Exclude implementation plan and readme from git tracking for remote professionalism
+# Local planning notes
 implementation_plan.md
-README.md
