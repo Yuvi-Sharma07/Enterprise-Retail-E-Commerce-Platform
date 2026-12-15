@@ -37,8 +37,8 @@ export const ProductCard: React.FC<Props> = ({ product, wishlisted, onToggleWish
 
   return (
     <Link to={`/product/${product.id}`} className="group block">
-      <div className="relative overflow-hidden rounded-xl border border-line bg-surface">
-        <ProductImage src={product.imageUrl} alt={product.name} className="aspect-square w-full transition-transform duration-300 group-hover:scale-[1.03]" />
+      <div className="relative overflow-hidden rounded bg-subtle">
+        <ProductImage src={product.imageUrl} alt={product.name} className="aspect-[4/5] w-full transition-transform duration-500 group-hover:scale-[1.02]" />
         {onToggleWishlist && (
           <button
             type="button"
@@ -50,11 +50,11 @@ export const ProductCard: React.FC<Props> = ({ product, wishlisted, onToggleWish
             aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
             aria-pressed={wishlisted}
           >
-            <Heart className={`h-4 w-4 ${wishlisted ? 'fill-accent text-accent' : ''}`} />
+            <Heart className={`h-4 w-4 ${wishlisted ? 'fill-fg text-fg' : ''}`} />
           </button>
         )}
-        {lowStock && <span className="badge badge-warning absolute left-3 top-3">Only {product.stockLevel} left</span>}
-        {outOfStock && <span className="badge badge-neutral absolute left-3 top-3">Out of stock</span>}
+        {lowStock && <span className="absolute left-3.5 top-3.5 rounded-full bg-surface px-2.5 py-1 text-xs text-fg">Only {product.stockLevel} left</span>}
+        {outOfStock && <span className="absolute left-3.5 top-3.5 rounded-full bg-surface px-2.5 py-1 text-xs text-muted">Out of stock</span>}
         {onAddToCart && !outOfStock && (
           <button
             type="button"
@@ -66,11 +66,13 @@ export const ProductCard: React.FC<Props> = ({ product, wishlisted, onToggleWish
           </button>
         )}
       </div>
-      <div className="mt-3 space-y-1">
-        {product.brandName && <p className="text-xs text-muted">{product.brandName}</p>}
-        <h3 className="text-sm font-medium text-fg group-hover:underline group-hover:underline-offset-4">{product.name}</h3>
-        <p className="text-sm font-semibold text-fg tabular-nums">{formatPrice(Number(product.price))}</p>
+      <div className="mt-4 flex items-start justify-between gap-4 text-[15px]">
+        <h3 className="text-fg">{product.name}</h3>
+        <p className="shrink-0 text-fg tabular-nums">{formatPrice(Number(product.price))}</p>
       </div>
+      {(product.brandName || product.categoryName) && (
+        <p className="mt-1 text-[13px] text-muted">{[product.brandName, product.categoryName].filter(Boolean).join(' · ')}</p>
+      )}
     </Link>
   );
 };
