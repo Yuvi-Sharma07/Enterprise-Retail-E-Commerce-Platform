@@ -19,7 +19,7 @@ Spring Boot API · React and Angular frontends · PostgreSQL · Redis · Docker
 
 </div>
 
-## Try it in 30 seconds
+
 
 Open the **[live demo](https://yuvi-sharma07.github.io/Enterprise-Retail-E-Commerce-Platform/)** and sign in with one of the buttons on the login page:
 
