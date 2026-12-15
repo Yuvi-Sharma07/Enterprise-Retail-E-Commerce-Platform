@@ -1,5 +1,6 @@
 package com.enterprise.ecommerce.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
@@ -23,6 +24,7 @@ public class Review {
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "customer_id", nullable = false)
+    @JsonIgnoreProperties({"user", "phone", "address", "hibernateLazyInitializer", "handler"})
     private Customer customer;
 
     @Column(nullable = false)
