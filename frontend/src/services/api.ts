@@ -1,9 +1,11 @@
 import axios from 'axios';
 
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
-
-/** True in the static demo build (GitHub Pages), where requests are answered in the browser. */
+/** True in the static demo build (GitHub Pages, Vercel), where requests are answered in the browser. */
 export const IS_DEMO = import.meta.env.VITE_DEMO === 'true';
+
+// The demo serves product images next to the app, so it defaults to the app's own base path.
+export const API_BASE_URL =
+  import.meta.env.VITE_API_URL || (IS_DEMO ? import.meta.env.BASE_URL.replace(/\/$/, '') : 'http://localhost:8080');
 
 const API = axios.create({
   baseURL: `${API_BASE_URL}/api`,
