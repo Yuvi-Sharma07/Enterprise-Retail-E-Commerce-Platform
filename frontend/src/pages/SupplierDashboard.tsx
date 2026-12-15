@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import API from '../services/api';
 import { Tag, Truck, CheckCircle2, Navigation, Mail, Phone, MapPin } from 'lucide-react';
 
@@ -16,12 +16,12 @@ export const SupplierDashboard: React.FC = () => {
   const [address, setAddress] = useState('');
   const [showForm, setShowForm] = useState(false);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       const supRes = await API.get('/suppliers');
       setSuppliers(supRes.data);
-      if (supRes.data.length > 0 && !selectedSupplierId) {
-        setSelectedSupplierId(supRes.data[0].id);
+      if (supRes.data.length > 0) {
+        setSelectedSupplierId((prev) => prev || supRes.data[0].id);
       }
 
       const poRes = await API.get('/suppliers/pos');
@@ -29,11 +29,11 @@ export const SupplierDashboard: React.FC = () => {
     } catch (err) {
       console.error(err);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   const handleSupplierSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
