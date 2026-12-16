@@ -14,6 +14,7 @@ Spring Boot API · React and Angular frontends · PostgreSQL · Redis · Docker
 ![React](https://img.shields.io/badge/React-19-61DAFB)
 ![Angular](https://img.shields.io/badge/Angular-22-DD0031)
 ![Lighthouse](https://img.shields.io/badge/Lighthouse-95%20mobile%20%C2%B7%20100%20desktop-0cce6b)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 <img src="docs/screenshots/home.jpg" alt="The rb cart home page: a 'Fewer things. Better made.' hero with a chair, a lamp and a mug" width="900">
 
@@ -238,6 +239,12 @@ Backend tests cover authentication, orders, the application context and JSON exp
 - Recommendations from purchase history
 - Social login
 - Kubernetes manifests
+
+## License
+
+The code is released under the [MIT License](LICENSE).
+
+The product photos in `backend/src/main/resources/static/images/products/` are from [Unsplash](https://unsplash.com) and are used under the [Unsplash License](https://unsplash.com/license). They are not covered by the MIT License.
 
 ## Author
 
